@@ -82,6 +82,19 @@ Verified on 2026-11-19: Xcode build and Google sign-in on an iPhone 17 Pro (iOS 
 
 **Running on an iPhone.** CocoaPods must be installed (the `flutter_activity_recognition` plugin has no Swift Package Manager support). For a free Apple ID, add your own `DEVELOPMENT_TEAM = <team id>` to the git-ignored `Google.xcconfig`; never commit a team ID. Install with `flutter run --release -d <device>`, since debug builds only start while attached to Flutter. Apps signed with a free Personal Team expire after 7 days and need reinstalling.
 
+## iPhone without a Mac: Codemagic + TestFlight
+
+`codemagic.yaml` at the repo root has one workflow, `ios-testflight`. It builds a release ipa on a Codemagic Mac, signs it for App Store distribution, and uploads it to App Store Connect for **TestFlight Internal Testing only**. It never submits to App Store review. It runs only when started from the Codemagic dashboard.
+
+Needs an active Apple Developer Program membership. Set up once (values go in Codemagic, never in git):
+
+- Apple Developer > Identifiers: the App ID `com.wearablecompanion.wearableCompanion`.
+- App Store Connect: an app record with that bundle ID. Its numeric Apple ID (App Information) is `APP_STORE_APPLE_ID`.
+- App Store Connect > Users and Access > Integrations > Team Keys: an API key with the App Manager role. Add it in Codemagic under Team integrations > Developer Portal with the name `codemagic_asc`.
+- Codemagic > app > Environment variables, group `app_config`: `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `GOOGLE_WEB_CLIENT_ID`, `GOOGLE_IOS_CLIENT_ID` (mark the keys Secret) and `APP_STORE_APPLE_ID`.
+
+The build writes the git-ignored `ios/Flutter/Google.xcconfig` and `.env.json` from these variables and sets the build number to the latest TestFlight build plus one. `Info.plist` declares `ITSAppUsesNonExemptEncryption = false` (standard HTTPS only), so builds do not wait on export compliance. `.p8`, `.p12` and provisioning files are git-ignored.
+
 ## Supabase Google sign-in (done 2026-11-12)
 Configured in `supabase/config.toml` under `[auth.external.google]` and pushed with:
 ```

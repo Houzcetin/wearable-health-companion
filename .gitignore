@@ -12,3 +12,14 @@ Thumbs.db
 # Supabase local state
 supabase/.branches/
 supabase/.temp/
+
+# Apple signing material and API keys (never commit)
+*.p8
+*.p12
+*.cer
+*.certSigningRequest
+*.mobileprovision
+*.provisionprofile
+AuthKey_*
+export_options.plist
+app/ios/Flutter/Google.xcconfig
