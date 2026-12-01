@@ -89,9 +89,15 @@ class _CoachScreenState extends ConsumerState<CoachScreen> {
       return;
     }
     _input.clear();
+    // Close the keyboard so the answer is not hidden behind it.
+    _dismissKeyboard();
     ref.read(coachThreadProvider.notifier).send(question);
     setState(() {});
   }
+
+  // The iOS keyboard has no hide key, so tapping outside, scrolling the chat
+  // or sending must close it.
+  void _dismissKeyboard() => FocusManager.instance.primaryFocus?.unfocus();
 
   @override
   Widget build(BuildContext context) {
@@ -170,6 +176,7 @@ class _CoachScreenState extends ConsumerState<CoachScreen> {
         Expanded(
           child: ListView(
             controller: _scroll, padding: AppSpace.page,
+            keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
             children: [
               if (thread.messages.isEmpty) ...[
                 const _CoachIntro(),
@@ -229,6 +236,9 @@ class _CoachScreenState extends ConsumerState<CoachScreen> {
               maxLength: 500, maxLines: 3, minLines: 1,
               inputFormatters: [LengthLimitingTextInputFormatter(500)],
               decoration: const InputDecoration(hintText: 'Ask the coach'),
+              // Return shows "Send" and submits instead of adding a new line.
+              textInputAction: TextInputAction.send,
+              onTapOutside: (_) => _dismissKeyboard(),
               // The 500-character limit only matters near the end.
               buildCounter: (context, {required currentLength, required isFocused,
                   required maxLength}) => currentLength > 400
