@@ -185,6 +185,31 @@ void main() {
     expect(tester.widget<IconButton>(find.byKey(const Key('coach-send'))).onPressed, isNotNull);
   });
 
+  testWidgets('keyboard closes on tap outside and on keyboard Send', (tester) async {
+    final coach = FakeCoachRepository();
+    await startStage5(tester, screen: const CoachScreen(), coach: coach);
+    final input = find.byKey(const Key('coach-input'));
+    EditableText editable() => tester.widget<EditableText>(
+      find.descendant(of: input, matching: find.byType(EditableText)));
+    expect(editable().textInputAction, TextInputAction.send);
+
+    await tester.tap(input);
+    await tester.pump();
+    expect(editable().focusNode.hasFocus, isTrue);
+    await tester.tap(find.text('What would you like to know?'));
+    await tester.pump();
+    expect(editable().focusNode.hasFocus, isFalse);
+
+    await tester.tap(input);
+    await tester.enterText(input, 'How was my sleep?');
+    await tester.pump();
+    expect(editable().focusNode.hasFocus, isTrue);
+    await tester.testTextInput.receiveAction(TextInputAction.send);
+    await tester.pumpAndSettle();
+    expect(coach.questions, ['How was my sleep?']);
+    expect(editable().focusNode.hasFocus, isFalse);
+  });
+
   testWidgets('input limits questions to 500 characters', (tester) async {
     final coach = FakeCoachRepository();
     await startStage5(tester, screen: const CoachScreen(), coach: coach);

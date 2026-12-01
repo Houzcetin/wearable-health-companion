@@ -86,6 +86,10 @@ class _WorkoutSettingsSectionState
                     keyboardType: const TextInputType.numberWithOptions(
                       decimal: true,
                     ),
+                    // The iOS number pad has no Return key: tap outside to close.
+                    textInputAction: TextInputAction.done,
+                    onTapOutside: (_) =>
+                        FocusManager.instance.primaryFocus?.unfocus(),
                     decoration: InputDecoration(
                       labelText: 'Weight (kg)',
                       helperText:
