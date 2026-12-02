@@ -97,6 +97,14 @@ Deno.test("export projects identity and connection fields, scopes every table an
     queries.find((url) => url.pathname.endsWith("consent_events"))?.searchParams.get("order"),
     "id.asc",
   );
+  // The game layer is part of the export too.
+  assertEquals(body.daily_rings, [{ id: 1 }]);
+  assertEquals(body.streaks, [{ id: 1 }]);
+  assertEquals(body.character, { id: 1 });
+  assertEquals(
+    queries.find((url) => url.pathname.endsWith("point_events"))?.searchParams.get("order"),
+    "date.asc,id.asc",
+  );
   const workoutQueries = queries.filter((url) => url.pathname.endsWith("workouts"));
   assertEquals(workoutQueries.map((url) => url.searchParams.get("order")), [
     "started_at.asc,id.asc",
@@ -121,6 +129,7 @@ Deno.test("export returns null for an absent connection and requires a session",
   const body = await response.json();
   assertEquals(body.health_connection, null);
   assertEquals(body.workouts, []);
+  assertEquals([body.character, body.daily_rings, body.point_events], [null, [], []]);
   assertEquals(
     (await handler(request(), { userId: () => Promise.reject(new HttpError(401, "unauthorized")) }))
       .status,

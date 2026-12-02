@@ -24,7 +24,7 @@ The app reads sleep, heart rate and activity for a Fitbit Air through the offici
 
 **Extra: auto-detect workouts.** The phone's activity recognition and step counter detect walks, runs and bike rides, ask the user to start and stop, and save the workout to Supabase. On iPhone it also finds workouts that happened while the app was closed and offers them as suggestions. This was not in the brief.
 
-**Not built:** the optional game layer (character, points, streaks, friends, challenges). The tables exist but no code uses them ([ARCHITECTURE.md](ARCHITECTURE.md), section 7).
+**Optional, partly built:** Play phase 1 (daily rings, points, streaks and Ozzie) is built. Friends and challenges are not; their tables exist but no code uses them ([ARCHITECTURE.md](ARCHITECTURE.md), section 7).
 
 ## 3. Architecture summary
 
@@ -39,7 +39,7 @@ Key decisions:
 
 ## 4. Data model
 
-Postgres in Frankfurt, 18 tables, RLS enabled on every one ([ARCHITECTURE.md](ARCHITECTURE.md), section 4 has the column summary).
+Postgres in Frankfurt, 19 tables, RLS enabled on every one ([ARCHITECTURE.md](ARCHITECTURE.md), section 4 has the column summary).
 
 - **Identity and consent:** `profiles` (timezone, consent timestamps), `consent_events` (audit trail; a trigger keeps the profile timestamps in step).
 - **Health data:** `health_connections` (status, scopes, Vault secret id only), `daily_metrics` (one row per user per local date; sleep, resting HR, HRV, SpO2, steps, active zone minutes, active minutes, calories, exercise count, `is_demo`), `sync_queue`.

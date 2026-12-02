@@ -1,5 +1,6 @@
-import { addDays } from "./dates.ts";
+import { addDays, localDate } from "./dates.ts";
 import { DEVICE_SCOPE, mapPairedDevices } from "./devices.ts";
+import { computeGame, HISTORY_DAYS } from "./game.ts";
 import { type DateRange, GoogleError } from "./google.ts";
 import { isDataType, mapDailyMetrics, type MetricsUpdate, READ_METHOD } from "./mapping.ts";
 import { QueueError, type QueueStore, type SyncJob, type UserContext } from "./queue.ts";
@@ -99,6 +100,22 @@ export async function runWorker(deps: WorkerDependencies): Promise<WorkerResult>
     }
   }
 
+  // Rings, points, streaks and Ozzie's mood from the user's stored metrics.
+  // Best effort like devices: a scoring error never fails sync jobs.
+  async function refreshGame(userId: string): Promise<void> {
+    const user = users.get(userId);
+    if (!user || !store.gameMetrics || !store.applyGame || clock() >= deadline) return;
+    try {
+      const { context } = await user;
+      const now = clock();
+      const from = addDays(localDate(now, context.timeZone), -(HISTORY_DAYS - 1));
+      const rows = await store.gameMetrics(userId, from);
+      await store.applyGame(userId, computeGame(rows, context.timeZone, now));
+    } catch (error) {
+      console.warn(`game state skipped: ${failure(error).code}`);
+    }
+  }
+
   async function reject(job: SyncJob, error: unknown): Promise<void> {
     const problem = failure(error);
     failedUsers.add(job.user_id);
@@ -179,5 +196,6 @@ export async function runWorker(deps: WorkerDependencies): Promise<WorkerResult>
   if (releaseFailed) throw new QueueError("queue_release_failed");
   for (const userId of succeeded) if (!failedUsers.has(userId)) await store.synced(userId);
   for (const userId of succeeded) await refreshDevices(userId);
+  for (const userId of succeeded) await refreshGame(userId);
   return { processed, failed, remaining: await store.remaining() };
 }
