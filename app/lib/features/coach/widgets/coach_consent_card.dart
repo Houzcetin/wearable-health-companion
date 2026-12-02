@@ -24,7 +24,8 @@ class CoachConsentCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         mainAxisSize: MainAxisSize.min,
         children: [
-          Text('Your coach consent', style: Theme.of(context).textTheme.titleLarge),
+          Text('Your coach consent', style: Theme.of(context).textTheme.titleLarge
+            ?.copyWith(fontWeight: FontWeight.w500)),
           const SizedBox(height: 12),
           const Text(coachDisclosure),
           const SizedBox(height: 16),

@@ -12,6 +12,7 @@ import '../../core/widgets/connect_prompt.dart';
 import '../../core/widgets/usual_range_bar.dart';
 import '../../data/daily_metrics.dart';
 import '../../data/providers.dart';
+import '../devices/device_battery_bar.dart';
 import '../workouts/ui/workout_today_card.dart';
 import 'domain/usual.dart';
 
@@ -156,6 +157,7 @@ class _TodayScreenState extends ConsumerState<TodayScreen>
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
+                    if (configured) const DeviceBatteryBar.compact(),
                     ...!configured
                         ? _offline()
                         : data.when(

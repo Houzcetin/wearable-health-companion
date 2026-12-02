@@ -185,6 +185,8 @@ class _CoachScreenState extends ConsumerState<CoachScreen> {
                   for (final question in suggestedQuestions)
                     ActionChip(
                       label: Text(question),
+                      labelStyle: Theme.of(context).textTheme.labelLarge
+                          ?.copyWith(fontWeight: FontWeight.w400),
                       onPressed: () => setState(() => _input.text = question),
                     ),
                 ]),
@@ -276,7 +278,8 @@ class _CoachIntro extends StatelessWidget {
     final theme = Theme.of(context);
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       const SizedBox(height: AppSpace.s),
-      Text('What would you like to know?', style: theme.textTheme.headlineSmall),
+      Text('What would you like to know?', style: theme.textTheme.titleLarge
+        ?.copyWith(fontWeight: FontWeight.w500)),
       const SizedBox(height: AppSpace.s),
       Text('Ask about your sleep, heart rate or activity.',
         style: theme.textTheme.bodyMedium?.copyWith(

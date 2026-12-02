@@ -41,7 +41,7 @@ class MessageBubble extends StatelessWidget {
                 child: Text(
                   message.content,
                   style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                    height: 1.45,
+                    fontSize: 15, fontWeight: FontWeight.w400, height: 1.45,
                     color: user ? scheme.onPrimaryContainer : scheme.onSurface,
                   ),
                 ),
