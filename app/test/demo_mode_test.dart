@@ -44,7 +44,7 @@ void main() {
     expect(find.text('Heart'), findsOneWidget);
     expect(find.text('Activity'), findsOneWidget);
     expect(find.textContaining('Last synced'), findsOneWidget);
-    expect(find.text('Fitbit Air'), findsOneWidget);
+    expect(find.byKey(const Key('device-battery-pill')), findsOneWidget);
     expect(find.text('72%'), findsOneWidget);
     await tester.drag(find.byType(Scrollable).first, const Offset(0, -1200));
     await tester.pumpAndSettle();

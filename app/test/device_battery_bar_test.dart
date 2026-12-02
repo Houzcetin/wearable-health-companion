@@ -45,35 +45,40 @@ void main() {
   LinearProgressIndicator bar(WidgetTester tester) =>
       tester.widget(find.byKey(const Key('device-battery-bar')));
 
-  testWidgets('Today strip shows the tracker, percent, bar and last sync', (tester) async {
+  testWidgets('Today pill shows the battery and speaks the full status', (tester) async {
     await pump(tester, DeviceBatteryBar.compact(now: () => now), air());
-    expect(find.text('Fitbit Air'), findsOneWidget);
+    expect(find.byKey(const Key('device-battery-pill')), findsOneWidget);
     expect(find.text('72%'), findsOneWidget);
-    expect(find.text('Synced 12 min ago'), findsOneWidget);
-    expect(bar(tester).value, 0.72);
-    final scheme = Theme.of(tester.element(find.byKey(const Key('device-battery-bar'))))
-        .colorScheme;
-    expect(bar(tester).color, scheme.primary);
+    expect(find.byIcon(Icons.watch_outlined), findsOneWidget);
+    expect(find.byKey(const Key('device-battery-bar')), findsNothing);
     expect(
       find.bySemanticsLabel('Fitbit Air battery 72 percent, synced 12 minutes ago'),
       findsOneWidget,
     );
   });
 
+  testWidgets('a low battery turns the pill red', (tester) async {
+    await pump(tester, DeviceBatteryBar.compact(now: () => now), air(level: 12));
+    final text = tester.widget<Text>(find.byKey(const Key('device-battery-percent')));
+    final scheme = Theme.of(tester.element(find.text('12%'))).colorScheme;
+    expect(text.style?.color, scheme.error);
+  });
+
   testWidgets('status-only devices fill the bar from the status', (tester) async {
     await pump(
       tester,
-      DeviceBatteryBar.compact(now: () => now),
+      DeviceBatteryBar.detail(now: () => now),
       air(level: null, status: BatteryStatus.medium, ago: const Duration(hours: 3)),
     );
     expect(find.text('Medium'), findsOneWidget);
-    expect(find.text('Synced 3 h ago'), findsOneWidget);
+    expect(find.textContaining('Synced 3 h ago'), findsOneWidget);
     expect(bar(tester).value, 0.6);
+    expect(find.text('Fitbit Air'), findsOneWidget);
   });
 
-  testWidgets('Today hides the strip without a device; Settings explains why', (tester) async {
+  testWidgets('Today hides the pill without a device; Settings explains why', (tester) async {
     await pump(tester, const DeviceBatteryBar.compact(), null);
-    expect(find.byKey(const Key('device-battery-bar')), findsNothing);
+    expect(find.byKey(const Key('device-battery-pill')), findsNothing);
     expect(find.byKey(const Key('device-battery-empty')), findsNothing);
 
     await pump(tester, const DeviceBatteryBar.detail(), null);

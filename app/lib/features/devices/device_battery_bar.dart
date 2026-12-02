@@ -1,13 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
 import '../../core/theme.dart';
 import '../../data/device_repository.dart';
 
 /// Battery of the paired Fitbit, like the Google Health app shows it.
-/// [DeviceBatteryBar.compact] sits at the top of Today and hides itself when
-/// there is no device; [DeviceBatteryBar.detail] goes in the Settings
+/// [DeviceBatteryBar.compact] is a pill in the Today header and hides itself
+/// when there is no device; [DeviceBatteryBar.detail] goes in the Settings
 /// Google Health card and explains how to make the battery appear.
 class DeviceBatteryBar extends ConsumerWidget {
   const DeviceBatteryBar.compact({super.key, this.now}) : detail = false;
@@ -40,32 +41,86 @@ class DeviceBatteryBar extends ConsumerWidget {
         ),
       );
     }
-    final body = _BatteryContent(
-      device: device,
-      detail: detail,
-      now: (now ?? DateTime.now)(),
-    );
-    if (detail) {
-      return Padding(
-        padding: const EdgeInsets.only(top: AppSpace.l),
-        child: body,
-      );
-    }
-    final scheme = Theme.of(context).colorScheme;
+    final at = (now ?? DateTime.now)();
+    if (!detail) return _BatteryPill(device: device, now: at);
     return Padding(
-      padding: const EdgeInsets.only(bottom: AppSpace.l),
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          color: scheme.surfaceContainerLowest,
-          borderRadius: BorderRadius.circular(AppRadius.inset),
-          border: Border.all(color: scheme.outlineVariant),
-        ),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(
-            horizontal: AppSpace.l,
-            vertical: AppSpace.m,
+      padding: const EdgeInsets.only(top: AppSpace.l),
+      child: _BatteryContent(device: device, detail: true, now: at),
+    );
+  }
+}
+
+/// Spoken summary, e.g. "Fitbit Air battery 72 percent, synced 12 minutes ago".
+String batteryLabel(PairedDevice device, DateTime now) {
+  final level = device.batteryLevel;
+  final spoken = level != null
+      ? '$level percent'
+      : (device.batteryStatus?.name ?? 'unknown');
+  final ago = device.lastSyncTime == null
+      ? 'last sync unknown'
+      : syncedAgo(device.lastSyncTime, now)
+          .replaceFirst('Synced', 'synced')
+          .replaceFirst(' min ', ' minutes ');
+  return '${device.displayName} battery $spoken, $ago';
+}
+
+String batteryText(PairedDevice device) => device.batteryLevel != null
+    ? '${device.batteryLevel}%'
+    : switch (device.batteryStatus) {
+        BatteryStatus.high => 'High',
+        BatteryStatus.medium => 'Medium',
+        BatteryStatus.low => 'Low',
+        BatteryStatus.empty => 'Empty',
+        null => '—',
+      };
+
+/// The Today header pill: tracker icon and battery, like Google Health.
+/// Tapping it opens Settings, where the detail lives.
+class _BatteryPill extends StatelessWidget {
+  const _BatteryPill({required this.device, required this.now});
+  final PairedDevice device;
+  final DateTime now;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final fill = device.batteryFill;
+    final low = fill != null && fill < 20;
+    return Semantics(
+      button: true,
+      label: batteryLabel(device, now),
+      excludeSemantics: true,
+      child: Material(
+        key: const Key('device-battery-pill'),
+        color: scheme.surfaceContainerHigh,
+        shape: const StadiumBorder(),
+        child: InkWell(
+          customBorder: const StadiumBorder(),
+          onTap: () => GoRouter.maybeOf(context)?.go('/settings'),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(12, 6, 14, 6),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(
+                  Icons.watch_outlined,
+                  size: 18,
+                  color: low ? scheme.error : scheme.onSurfaceVariant,
+                ),
+                const SizedBox(width: 6),
+                Text(
+                  batteryText(device),
+                  key: const Key('device-battery-percent'),
+                  style: theme.textTheme.labelLarge?.copyWith(
+                    fontWeight: FontWeight.w500,
+                    color: low ? scheme.error : scheme.onSurface,
+                    fontFeatures: const [FontFeature.tabularFigures()],
+                  ),
+                ),
+              ],
+            ),
           ),
-          child: body,
         ),
       ),
     );
@@ -107,25 +162,11 @@ class _BatteryContent extends StatelessWidget {
     final scheme = theme.colorScheme;
     final fill = device.batteryFill;
     final color = fill == null ? scheme.outline : batteryColor(fill, scheme);
-    final percent = device.batteryLevel != null
-        ? '${device.batteryLevel}%'
-        : switch (device.batteryStatus) {
-            BatteryStatus.high => 'High',
-            BatteryStatus.medium => 'Medium',
-            BatteryStatus.low => 'Low',
-            BatteryStatus.empty => 'Empty',
-            null => '—',
-          };
+    final percent = batteryText(device);
     final ago = syncedAgo(device.lastSyncTime, now);
-    final spoken = device.batteryLevel != null
-        ? '${device.batteryLevel} percent'
-        : percent.toLowerCase();
-    final minutesAgo = device.lastSyncTime == null
-        ? 'last sync unknown'
-        : ago.replaceFirst('Synced', 'synced').replaceFirst(' min ', ' minutes ');
     return Semantics(
       container: true,
-      label: '${device.displayName} battery $spoken, $minutesAgo',
+      label: batteryLabel(device, now),
       child: ExcludeSemantics(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,

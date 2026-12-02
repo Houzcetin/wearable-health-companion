@@ -125,7 +125,11 @@ class _TodayScreenState extends ConsumerState<TodayScreen>
     final connected = configured && data.value?.connection?.isActive == true;
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Today'),
+        title: const Row(mainAxisSize: MainAxisSize.min, children: [
+          Flexible(child: Text('Today', overflow: TextOverflow.ellipsis)),
+          SizedBox(width: AppSpace.m),
+          Flexible(child: FittedBox(fit: BoxFit.scaleDown, child: DeviceBatteryBar.compact())),
+        ]),
         actions: [
           if (connected)
             Padding(
@@ -157,7 +161,6 @@ class _TodayScreenState extends ConsumerState<TodayScreen>
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    if (configured) const DeviceBatteryBar.compact(),
                     ...!configured
                         ? _offline()
                         : data.when(
