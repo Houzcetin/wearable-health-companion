@@ -12,6 +12,7 @@ import '../../core/widgets/connect_prompt.dart';
 import '../../core/widgets/usual_range_bar.dart';
 import '../../data/daily_metrics.dart';
 import '../../data/providers.dart';
+import '../devices/device_battery_bar.dart';
 import '../workouts/ui/workout_today_card.dart';
 import 'domain/usual.dart';
 
@@ -124,7 +125,11 @@ class _TodayScreenState extends ConsumerState<TodayScreen>
     final connected = configured && data.value?.connection?.isActive == true;
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Today'),
+        title: const Row(mainAxisSize: MainAxisSize.min, children: [
+          Flexible(child: Text('Today', overflow: TextOverflow.ellipsis)),
+          SizedBox(width: AppSpace.m),
+          Flexible(child: FittedBox(fit: BoxFit.scaleDown, child: DeviceBatteryBar.compact())),
+        ]),
         actions: [
           if (connected)
             Padding(

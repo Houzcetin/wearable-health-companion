@@ -1,4 +1,5 @@
 import type { SupabaseClient } from "npm:@supabase/supabase-js@2";
+import type { PairedDevice } from "./devices.ts";
 import type { MetricsUpdate } from "./mapping.ts";
 
 export interface SyncJob {
@@ -27,6 +28,8 @@ export interface QueueStore {
   synced(userId: string): Promise<void>;
   remaining(): Promise<number>;
   rotateToken(userId: string, context: UserContext, token: string, scopes: string[]): Promise<void>;
+  /** Replaces the user's paired-device rows. */
+  replaceDevices?(userId: string, devices: PairedDevice[]): Promise<void>;
 }
 
 export class QueueError extends Error {
@@ -177,6 +180,16 @@ export function createQueueStore(client: SupabaseClient, userId?: string): Queue
         p_refresh_token: token,
         p_scopes: scopes.length ? scopes : context.scopes,
       });
+      check(error);
+    },
+    async replaceDevices(userId, devices) {
+      const removed = await client.from("paired_devices").delete().eq("user_id", userId);
+      check(removed.error);
+      if (!devices.length) return;
+      const now = new Date().toISOString();
+      const { error } = await client.from("paired_devices").insert(
+        devices.map((device) => ({ ...device, user_id: userId, updated_at: now })),
+      );
       check(error);
     },
   };

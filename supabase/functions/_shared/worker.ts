@@ -1,4 +1,5 @@
 import { addDays } from "./dates.ts";
+import { DEVICE_SCOPE, mapPairedDevices } from "./devices.ts";
 import { type DateRange, GoogleError } from "./google.ts";
 import { isDataType, mapDailyMetrics, type MetricsUpdate, READ_METHOD } from "./mapping.ts";
 import { QueueError, type QueueStore, type SyncJob, type UserContext } from "./queue.ts";
@@ -6,6 +7,7 @@ import { QueueError, type QueueStore, type SyncJob, type UserContext } from "./q
 export interface HealthReader {
   dailyRollUp(dataType: keyof typeof READ_METHOD, date: string): Promise<unknown>;
   listDataPoints(dataType: keyof typeof READ_METHOD, range: DateRange): Promise<unknown>;
+  pairedDevices?(): Promise<unknown>;
 }
 
 export interface WorkerDependencies {
@@ -81,6 +83,20 @@ export async function runWorker(deps: WorkerDependencies): Promise<WorkerResult>
       fetched.set(key, value);
     }
     return await value;
+  }
+
+  // Battery and last sync of the user's tracker. Best effort: it never fails sync jobs,
+  // and it is skipped for connections made before the settings scope was requested.
+  async function refreshDevices(userId: string): Promise<void> {
+    const user = users.get(userId);
+    if (!user || !store.replaceDevices || clock() >= deadline) return;
+    try {
+      const { context, reader } = await user;
+      if (!reader.pairedDevices || !context.scopes?.includes(DEVICE_SCOPE)) return;
+      await store.replaceDevices(userId, mapPairedDevices(await reader.pairedDevices()));
+    } catch (error) {
+      console.warn(`paired devices skipped: ${failure(error).code}`);
+    }
   }
 
   async function reject(job: SyncJob, error: unknown): Promise<void> {
@@ -162,5 +178,6 @@ export async function runWorker(deps: WorkerDependencies): Promise<WorkerResult>
   }
   if (releaseFailed) throw new QueueError("queue_release_failed");
   for (const userId of succeeded) if (!failedUsers.has(userId)) await store.synced(userId);
+  for (const userId of succeeded) await refreshDevices(userId);
   return { processed, failed, remaining: await store.remaining() };
 }

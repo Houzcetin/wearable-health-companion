@@ -6,6 +6,8 @@ export const GOOGLE_SCOPES = [
   "activity_and_fitness",
   "health_metrics_and_measurements",
   "profile",
+  // Paired devices: tracker battery level and last sync time.
+  "settings",
 ].map((scope) => `https://www.googleapis.com/auth/googlehealth.${scope}.readonly`);
 
 export class GoogleError extends Error {
@@ -181,6 +183,11 @@ export class GoogleHealthClient {
       throw new GoogleError("google_identity_response", false);
     }
     return body.healthUserId;
+  }
+
+  async pairedDevices(): Promise<Record<string, unknown>> {
+    // UNVERIFIED: confirm a Fitbit Air is listed with batteryLevel on a real account.
+    return await this.request("users/me/pairedDevices?pageSize=100");
   }
 
   async dailyRollUp(dataType: DataType, date: string): Promise<Record<string, unknown>> {

@@ -31,7 +31,8 @@ class NumbersUsed extends StatelessWidget {
           size: 18,
           color: theme.colorScheme.onSurfaceVariant,
         ),
-        title: Text('Numbers used', style: theme.textTheme.labelLarge),
+        title: Text('Numbers used', style: theme.textTheme.labelLarge
+            ?.copyWith(fontWeight: FontWeight.w500)),
         expandedAlignment: Alignment.centerLeft,
         children: [
           if (tools is! List || tools.isEmpty)
@@ -66,7 +67,8 @@ class _ToolFacts extends StatelessWidget {
       children.add(
         Text(
           _metricName(metric),
-          style: Theme.of(context).textTheme.titleSmall,
+          style: Theme.of(context).textTheme.titleSmall
+              ?.copyWith(fontWeight: FontWeight.w500),
         ),
       );
       children.add(const SizedBox(height: 2));
@@ -92,7 +94,7 @@ class _ToolFacts extends StatelessWidget {
           Text(
             'Top contributor dates',
             style: TextStyle(
-              fontWeight: FontWeight.w600,
+              fontWeight: FontWeight.w500,
               color: Theme.of(context).colorScheme.onSurface,
             ),
           ),

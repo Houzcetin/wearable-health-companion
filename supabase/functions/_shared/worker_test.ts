@@ -1,5 +1,6 @@
 // deno-lint-ignore-file require-await
 // Queue doubles implement async interfaces without performing I/O.
+import { DEVICE_SCOPE, type PairedDevice } from "./devices.ts";
 import { GoogleError } from "./google.ts";
 import type { MetricsUpdate } from "./mapping.ts";
 import { type QueueStore, type SyncJob, type UserContext } from "./queue.ts";
@@ -32,6 +33,8 @@ class MemoryStore implements QueueStore {
   revoked: string[] = [];
   contexts: string[] = [];
   claims: number[] = [];
+  devices: { userId: string; devices: PairedDevice[] }[] = [];
+  scopes: string[] = [];
   constructor(public jobs: MemoryJob[]) {}
   async claim(size: number): Promise<SyncJob[]> {
     this.claims.push(size);
@@ -48,7 +51,7 @@ class MemoryStore implements QueueStore {
       timeZone: "Europe/Istanbul",
       refreshToken: "test-refresh",
       healthUserId: "test-id",
-      scopes: [],
+      scopes: this.scopes,
     };
   }
   async upsert(userId: string, date: string, metrics: MetricsUpdate): Promise<void> {
@@ -94,6 +97,9 @@ class MemoryStore implements QueueStore {
     return this.jobs.filter((row) => ["pending", "running"].includes(row.status)).length;
   }
   async rotateToken(): Promise<void> {}
+  async replaceDevices(userId: string, devices: PairedDevice[]): Promise<void> {
+    this.devices.push({ userId, devices });
+  }
 }
 
 const reader: HealthReader = {
@@ -227,4 +233,58 @@ Deno.test("worker retries successful fetches when the aggregate write fails", as
     store.jobs.every((row) => row.status === "pending" && row.error === "sync_error"),
     true,
   );
+});
+
+Deno.test("worker stores paired devices once per synced user and only with the scope", async () => {
+  const devicesBody = {
+    pairedDevices: [{
+      name: "users/me/pairedDevices/air",
+      deviceType: "TRACKER",
+      batteryLevel: 55,
+    }],
+  };
+  let deviceReads = 0;
+  const withScope = new MemoryStore([job(1), job(2, "daily-heart-rate-variability")]);
+  withScope.scopes = [DEVICE_SCOPE];
+  await runWorker({
+    store: withScope,
+    healthForUser: () =>
+      Promise.resolve({
+        ...reader,
+        pairedDevices: () => {
+          deviceReads++;
+          return Promise.resolve(devicesBody);
+        },
+      }),
+  });
+  assertEquals(deviceReads, 1);
+  assertEquals(withScope.devices.length, 1);
+  assertEquals(withScope.devices[0].devices[0].battery_level, 55);
+
+  // Connections made before the settings scope was requested are skipped silently.
+  const noScope = new MemoryStore([job(1)]);
+  await runWorker({
+    store: noScope,
+    healthForUser: () =>
+      Promise.resolve({ ...reader, pairedDevices: () => Promise.reject(new Error("unexpected")) }),
+  });
+  assertEquals(noScope.devices.length, 0);
+  assertEquals(noScope.completedUsers, ["user-1"]);
+});
+
+Deno.test("a paired-devices failure never fails or retries sync jobs", async () => {
+  const store = new MemoryStore([job(1)]);
+  store.scopes = [DEVICE_SCOPE];
+  const result = await runWorker({
+    store,
+    healthForUser: () =>
+      Promise.resolve({
+        ...reader,
+        pairedDevices: () => Promise.reject(new GoogleError("google_http_403", false)),
+      }),
+  });
+  assertEquals(result.failed, 0);
+  assertEquals(store.jobs[0].status, "done");
+  assertEquals(store.completedUsers, ["user-1"]);
+  assertEquals(store.devices.length, 0);
 });

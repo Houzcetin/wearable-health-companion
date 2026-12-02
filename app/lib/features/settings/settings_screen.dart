@@ -11,6 +11,7 @@ import '../../data/auth_repository.dart';
 import '../../data/health_repository.dart';
 import '../../data/providers.dart';
 import '../auth/auth_screens.dart' show healthDisclosure;
+import '../devices/device_battery_bar.dart';
 import '../workouts/ui/workout_settings_section.dart';
 import 'export_file.dart';
 import 'widgets/delete_data_dialog.dart';
@@ -221,6 +222,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                           ),
                           _StatusPill(label: status, ok: active),
                         ]),
+                        if (active) const DeviceBatteryBar.detail(),
                         if (configured && user != null) ...[
                           const SizedBox(height: AppSpace.l),
                           if (active)
