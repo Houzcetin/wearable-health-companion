@@ -23,10 +23,16 @@ export async function handler(req: Request, deps: Dependencies = {}): Promise<Re
   try {
     const userId = await (deps.userId ?? requireUserId)(req);
     const db = deps.db ?? createServiceClient();
-    const rows = async (table: string, order: string, secondaryOrder?: string) => {
+    // Every query is scoped to the user: by user_id, or by the column that names them.
+    const rows = async (
+      table: string,
+      order: string,
+      secondaryOrder?: string,
+      column = "user_id",
+    ) => {
       const all: Record<string, unknown>[] = [];
       for (let offset = 0;; offset += 1000) {
-        let query = db.from(table).select("*").eq("user_id", userId).order(order);
+        let query = db.from(table).select("*").eq(column, userId).order(order);
         if (secondaryOrder) query = query.order(secondaryOrder);
         const result = await query.range(offset, offset + 999);
         check(result.error);
@@ -48,6 +54,11 @@ export async function handler(req: Request, deps: Dependencies = {}): Promise<Re
       rings,
       points,
       streaks,
+      friendsAsA,
+      friendsAsB,
+      invites,
+      highFivesSent,
+      highFivesReceived,
     ] = await Promise
       .all([
         db.auth.admin.getUserById(userId),
@@ -63,6 +74,11 @@ export async function handler(req: Request, deps: Dependencies = {}): Promise<Re
         rows("daily_rings", "date"),
         rows("point_events", "date", "id"),
         rows("streaks", "kind"),
+        rows("friendships", "created_at", "user_b", "user_a"),
+        rows("friendships", "created_at", "user_a", "user_b"),
+        rows("friend_invites", "created_at", "code", "inviter_id"),
+        rows("high_fives", "date", "to_user", "from_user"),
+        rows("high_fives", "date", "from_user", "to_user"),
       ]);
     check(user.error);
     check(profile.error);
@@ -91,6 +107,10 @@ export async function handler(req: Request, deps: Dependencies = {}): Promise<Re
       daily_rings: rings,
       point_events: points,
       streaks,
+      friendships: [...friendsAsA, ...friendsAsB],
+      friend_invites: invites,
+      high_fives_sent: highFivesSent,
+      high_fives_received: highFivesReceived,
     });
   } catch (error) {
     return errorResponse(error);

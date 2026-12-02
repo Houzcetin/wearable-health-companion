@@ -11,6 +11,7 @@ that database, then run:
 ```sh
 psql -X -v ON_ERROR_STOP=1 -f supabase/tests/security_hardening.sql
 psql -X -v ON_ERROR_STOP=1 -f supabase/tests/sync_worker.sql
+psql -X -v ON_ERROR_STOP=1 -f supabase/tests/play.sql
 python3 supabase/tests/sync_worker_concurrency.py
 ```
 
@@ -19,7 +20,12 @@ checks user filtering before the batch limit, multiple scoped batches, job
 eligibility and attempts, the original global/default signatures, a null user
 filter, service-only RPC/table privileges, independent per-user cooldowns,
 rejection without timestamp changes, the 60-second boundary, and account deletion.
-Both SQL files roll back their fixtures.
+`play.sql` covers the Play layer: the level curve, `apply_game_state` (rescoring,
+XP, best streak, client write denial), own-row rings, health-only deletion, invite
+codes (format, reuse, typing variants, single use, the guessing limit, older hex
+codes), two-way sharing on the board, the Monday-to-Sunday week, high-fives (once a
+day, friends who share only, RLS), removal, display names and account deletion.
+All SQL files roll back their fixtures.
 
 The concurrency script requires only Python's standard library and `psql`. It
 opens two real database sessions and verifies lock contention before allowing

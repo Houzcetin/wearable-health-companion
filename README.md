@@ -20,7 +20,7 @@ Still open:
 - Open security items from the QA review: secure storage on the device, export scope and the default display name (see the technical report, "Known risks and planned fixes").
 - Real figures in the cost report.
 
-The Play tab (daily rings, points, streaks and Ozzie, the running buddy) is optional and not part of the required MVP. Friends and challenges come later.
+The Play tab (daily rings, points, streaks, Ozzie the running buddy, and a weekly friends league with invites and high-fives) is optional and not part of the required MVP. Challenges and push notifications come later.
 
 ## Layout
 ```

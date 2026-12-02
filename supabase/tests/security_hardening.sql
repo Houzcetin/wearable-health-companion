@@ -151,7 +151,8 @@ select public.join_challenge(current_setting('security_test.challenge_id')::bigi
 insert into public.challenges (creator_id, title, type, metric, starts_at, ends_at)
 values (auth.uid(), 'With consent', 'competitive', 'points', current_date, current_date + 1);
 do $$ begin
-  assert length(public.create_friend_invite()) = 32, 'invite must contain 16 random bytes as hex';
+  assert (select code ~ '^[2-9A-HJKMNP-Z]{8}$' from public.create_friend_invite()),
+    'invite must be 8 characters without look-alikes (see play_friends.sql for guessing limits)';
 end $$;
 select pg_temp.expect_error($sql$
   select public.set_character('Pip', repeat('x', 33))

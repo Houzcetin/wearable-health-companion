@@ -42,7 +42,8 @@ void main() {
     expect(find.text('12-day streak'), findsOneWidget);
     expect(find.text('Ozzie is proud'), findsOneWidget);
     expect(find.text('You closed all three rings yesterday.'), findsOneWidget);
-    expect(find.text('Lv 7 · Jogger'), findsOneWidget);
+    // On Ozzie's card and on the user's league row.
+    expect(find.text('Lv 7 · Jogger'), findsNWidgets(2));
     expect(find.text('190/350 XP'), findsOneWidget);
     expect(find.text('Sleep · closed'), findsOneWidget);
     expect(find.text('Move · 73%'), findsOneWidget);

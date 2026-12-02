@@ -36,7 +36,7 @@ No PR is open at this commit. Branches of merged PRs may still exist on the remo
 
 ### Planned but not started
 
-Everything in section 4 that is not in PR #23. Play phase 1 (rings, points, streaks, Ozzie) is built; see ARCHITECTURE.md, section 7. Friends and challenges are not built; their tables exist with RLS but no code uses them.
+Everything in section 4 that is not in PR #23. Play phase 1 (rings, points, streaks, Ozzie) and phase 2 (friends, invites, the weekly league, high-fives) are built; see ARCHITECTURE.md, section 7. Challenges are not built; their tables exist with RLS but no code uses them.
 
 ## 2. Quick start
 

@@ -5,11 +5,13 @@ import 'package:intl/intl.dart';
 
 import '../../core/theme.dart';
 import '../../core/widgets/app_card.dart';
+import '../../data/friends_repository.dart';
 import '../../data/game_repository.dart';
 import '../../data/providers.dart';
 import 'domain/game.dart';
 import 'ozzie/ozzie_view.dart';
 import 'widgets/activity_rings.dart';
+import 'widgets/league_widgets.dart';
 
 /// Play: Ozzie, today's three rings, the streak and the week's points.
 class PlayScreen extends ConsumerWidget {
@@ -19,6 +21,7 @@ class PlayScreen extends ConsumerWidget {
     ref.invalidate(todayDateProvider);
     ref.invalidate(connectionProvider);
     ref.invalidate(gameProvider);
+    ref.invalidate(friendBoardProvider);
     try {
       await ref.read(gameProvider.future);
     } catch (_) {
@@ -83,8 +86,9 @@ class _Content extends StatelessWidget {
       if (state.hasRings) ...[
         _RingsCard(state: state),
         const SizedBox(height: AppSpace.m),
+        const _League(),
         _WeekCard(state: state),
-      ] else
+      ] else ...[
         AppCard(
           child: Text(
             'Your rings appear after your next sync. Close them to earn points '
@@ -92,8 +96,29 @@ class _Content extends StatelessWidget {
             style: Theme.of(context).textTheme.bodyMedium,
           ),
         ),
+        const SizedBox(height: AppSpace.m),
+        const _League(),
+      ],
     ],
   );
+}
+
+/// The league card with the gap below it; nothing while the board loads or without a backend.
+class _League extends ConsumerWidget {
+  const _League();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final hidden = switch (ref.watch(friendBoardProvider)) {
+      AsyncData(value: null) || AsyncLoading(hasValue: false) => true,
+      _ => false,
+    };
+    if (hidden) return const SizedBox.shrink();
+    return const Padding(
+      padding: EdgeInsets.only(bottom: AppSpace.m),
+      child: LeagueCard(),
+    );
+  }
 }
 
 class _StreakPill extends StatelessWidget {

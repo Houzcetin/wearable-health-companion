@@ -24,7 +24,7 @@ The app reads sleep, heart rate and activity for a Fitbit Air through the offici
 
 **Extra: auto-detect workouts.** The phone's activity recognition and step counter detect walks, runs and bike rides, ask the user to start and stop, and save the workout to Supabase. On iPhone it also finds workouts that happened while the app was closed and offers them as suggestions. This was not in the brief.
 
-**Optional, partly built:** Play phase 1 (daily rings, points, streaks and Ozzie) is built. Friends and challenges are not; their tables exist but no code uses them ([ARCHITECTURE.md](ARCHITECTURE.md), section 7).
+**Optional, partly built:** Play phase 1 (daily rings, points, streaks and Ozzie) and phase 2 (friends, invites, a weekly league and high-fives) are built. Challenges are not; their tables exist but no code uses them ([ARCHITECTURE.md](ARCHITECTURE.md), section 7).
 
 ## 3. Architecture summary
 
@@ -39,13 +39,14 @@ Key decisions:
 
 ## 4. Data model
 
-Postgres in Frankfurt, 19 tables, RLS enabled on every one ([ARCHITECTURE.md](ARCHITECTURE.md), section 4 has the column summary).
+Postgres in Frankfurt, 21 tables, RLS enabled on every one ([ARCHITECTURE.md](ARCHITECTURE.md), section 4 has the column summary).
 
 - **Identity and consent:** `profiles` (timezone, consent timestamps), `consent_events` (audit trail; a trigger keeps the profile timestamps in step).
 - **Health data:** `health_connections` (status, scopes, Vault secret id only), `daily_metrics` (one row per user per local date; sleep, resting HR, HRV, SpO2, steps, active zone minutes, active minutes, calories, exercise count, `is_demo`), `sync_queue`.
 - **Coach:** `coach_messages` (thread, role, content, `facts_json` with the exact tool results).
 - **Workouts:** `workouts` (client-generated UUID, type walk/run/bike, source auto/manual, start, end, steps, distance, calories, weight; a check keeps a workout within 24 hours).
-- **Prepared, unused:** `weekly_insights`, `summary_feedback`, and the nine game-layer tables.
+- **Play:** `characters`, `point_events`, `streaks`, `daily_rings`, `friendships`, `friend_invites`, `invite_attempts`, `high_fives`.
+- **Prepared, unused:** `weekly_insights`, `summary_feedback`, `tasks`, `challenges`, `challenge_members`, `team_streaks`.
 
 **RLS in short.** Users can read their own rows. Writes to health data, connections, the queue and coach messages are service-role only. Users can insert `consent_events`, their own workouts (only after health consent), feedback and tasks, and can delete their own workouts. Server-side RPCs (`claim_sync_jobs`, `get_health_refresh_token`, `delete_user_health_data` and others) are `SECURITY DEFINER` with a fixed `search_path` and execute rights only for the roles that need them.
 
@@ -117,7 +118,7 @@ The QA review found the following. Items marked Done were fixed in the pull requ
 | `join_challenge` and sharing consent | `join_challenge` now requires sharing consent for both the challenge and the member. Merged in PR #19. | Done |
 | Table privileges | `anon` and `authenticated` no longer hold `TRUNCATE`, `REFERENCES` or `TRIGGER` on public tables, and the default privileges are changed too. Merged in PR #19. | Done |
 | Mobile secure storage and backups | The pending workout queue is kept in SharedPreferences and session tokens are stored as plain text. Android `allowBackup` is not set, and iOS device backups can copy both. Planned: Keychain and Keystore storage and backup exclusion. | In progress |
-| Default `display_name` | The signup trigger still defaults `display_name` to the e-mail prefix, which can expose an address fragment on a future friends board. | In progress |
+| Default `display_name` | The signup trigger now uses the Google name or leaves the name empty, and names that were just the e-mail prefix are cleared (migration `20261204000000_play_friends.sql`). Users choose the name friends see. | Done |
 | Export scope | Export covers profile, consent events, connection status, daily metrics, coach messages and workouts. `weekly_insights`, `summary_feedback` and derived game data are not included; the export is being extended. | In progress |
 | "Delete health data" and derived game data | Deleting health data does not delete derived game-layer rows (for example points or streaks). Left unchanged on purpose by the team's decision; the export is extended so the user can see that data. | Accepted |
 
