@@ -82,8 +82,25 @@ Deno.test("export projects identity and connection fields, scopes every table an
   for (const value of ["private-vault-id", "private-health-id", "private-token", "app_metadata"]) {
     assert(!JSON.stringify(body).includes(value));
   }
+  // Each table is filtered to this user by the column that names them.
+  const scope: Record<string, string[]> = {
+    friendships: ["user_a", "user_b"],
+    friend_invites: ["inviter_id"],
+    high_fives: ["from_user", "to_user"],
+  };
   for (const url of queries.filter((url) => url.pathname.includes("/rest/"))) {
-    assertEquals(url.searchParams.get("user_id"), "eq." + userId);
+    const table = url.pathname.split("/").at(-1)!;
+    const columns = (scope[table] ?? ["user_id"]).filter((column) =>
+      url.searchParams.get(column) === "eq." + userId
+    );
+    assertEquals([table, columns.length], [table, 1]);
+  }
+  for (const [table, columns] of Object.entries(scope)) {
+    assertEquals(
+      queries.filter((url) => url.pathname.endsWith(table))
+        .map((url) => columns.find((column) => url.searchParams.has(column))),
+      columns,
+    );
   }
   assertEquals(
     queries.find((url) => url.pathname.endsWith("daily_metrics"))?.searchParams.get("order"),
@@ -101,6 +118,10 @@ Deno.test("export projects identity and connection fields, scopes every table an
   assertEquals(body.daily_rings, [{ id: 1 }]);
   assertEquals(body.streaks, [{ id: 1 }]);
   assertEquals(body.character, { id: 1 });
+  // Friendships from both sides, invites, and high-fives sent and received.
+  assertEquals(body.friendships, [{ id: 1 }, { id: 1 }]);
+  assertEquals(body.friend_invites, [{ id: 1 }]);
+  assertEquals([body.high_fives_sent, body.high_fives_received], [[{ id: 1 }], [{ id: 1 }]]);
   assertEquals(
     queries.find((url) => url.pathname.endsWith("point_events"))?.searchParams.get("order"),
     "date.asc,id.asc",
@@ -130,6 +151,7 @@ Deno.test("export returns null for an absent connection and requires a session",
   assertEquals(body.health_connection, null);
   assertEquals(body.workouts, []);
   assertEquals([body.character, body.daily_rings, body.point_events], [null, [], []]);
+  assertEquals([body.friendships, body.high_fives_sent], [[], []]);
   assertEquals(
     (await handler(request(), { userId: () => Promise.reject(new HttpError(401, "unauthorized")) }))
       .status,

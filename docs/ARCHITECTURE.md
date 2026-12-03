@@ -39,7 +39,7 @@ flowchart LR
   end
   subgraph SB["Supabase (Frankfurt)"]
     direction TB
-    PG[("Postgres + RLS<br/>19 tables")]
+    PG[("Postgres + RLS<br/>21 tables")]
     V[("Vault<br/>refresh tokens, cron secrets")]
     CR["pg_cron + pg_net<br/>scheduled-sync, every 15 min"]
     EF["Edge Functions (Deno)<br/>health-oauth-start · health-oauth-callback<br/>health-webhook · sync-worker<br/>coach · export-data · delete-account"]
@@ -195,7 +195,7 @@ flowchart LR
 
 ## 4. Data model (Postgres)
 
-RLS is enabled on **all 19 tables**. Clients can read their own rows; the service role writes health data. Every `SECURITY DEFINER` function sets `search_path = ''`.
+RLS is enabled on **all 21 tables**. Clients can read their own rows; the service role writes health data. Every `SECURITY DEFINER` function sets `search_path = ''`.
 
 | Table | Purpose and key columns | Written by |
 |---|---|---|
@@ -210,9 +210,11 @@ RLS is enabled on **all 19 tables**. Clients can read their own rows; the servic
 | `workouts` | id (client UUID), user_id, type (walk/run/bike), source (auto/manual), started_at, ended_at, steps, distance_m, calories, weight_kg; checks bound a workout to 24 h | user inserts (RLS requires health consent), deletes own |
 | `daily_rings` | (user_id, date) PK; progress of the Sleep, Move and Wind-down rings (0–1), the goals they were measured against, points (0–100) | service role (`apply_game_state`) |
 | `characters`, `point_events`, `streaks` | Ozzie (name, level, xp, mood), the points ledger and the streaks; see 7 | service role (`apply_game_state`) |
-| `tasks`, `friendships`, `friend_invites`, `challenges`, `challenge_members`, `team_streaks` | game-layer schema for friends and challenges (phase 2 and later). Present with RLS, no app code uses them yet | – |
+| `friendships`, `friend_invites`, `high_fives` | friends (one row per pair), single-use invite codes, and one high-five per friend per day; see 7 | RPCs only (`accept_friend_invite`, `create_friend_invite`, `send_high_five`, `remove_friend`) |
+| `invite_attempts` | wrong invite codes per user, for the guessing limit | `accept_friend_invite` only; no client access |
+| `tasks`, `challenges`, `challenge_members`, `team_streaks` | game-layer schema for challenges (a later phase). Present with RLS, no app code uses them yet | – |
 
-Friends could later read each other's data only through the `get_friend_board()` security-definer RPC, which returns public game fields only.
+Friends read each other's data only through the `get_friend_board()` security-definer RPC, which returns game fields only, and only when both people share.
 
 ## 5. Flutter app
 
@@ -243,7 +245,7 @@ Development runs against a hosted Supabase dev project, because webhooks need a 
 
 ## 7. Play: rings, points, streaks and Ozzie
 
-Optional, outside the required MVP (see PLAN.md). Phase 1 is built; friends, challenges and push notifications are later phases.
+Optional, outside the required MVP (see PLAN.md). Phase 1 (rings, points, streaks, Ozzie) and phase 2 (friends, the weekly league, high-fives) are built; challenges and push notifications are later phases.
 
 - **Scoring runs on the server.** After each sync, `sync-worker` reads the user's real (not demo) `daily_metrics` for the last 121 days and calls `computeGame` in `supabase/functions/_shared/game.ts`, a pure, tested function. `apply_game_state` stores the result in one transaction. A scoring error never fails sync jobs.
 - **Three rings a day, measured against the user's own usual** (the median of the previous 28 days, as on Today; defaults until there are 7 days):
@@ -255,7 +257,11 @@ Optional, outside the required MVP (see PLAN.md). Phase 1 is built; friends, cha
 - **Streaks:** `any_goal` (at least one ring), `step_goal` (Move) and `sleep_window` (Wind-down). An unfinished today never breaks a streak, and one missed day every 7 days is forgiven.
 - **Ozzie's mood** (sleepy, proud, energized, sluggish or content) comes from last night and the last two days. Ozzie, the companion, is named for our teammate Oğuz. The app draws him in code (`app/lib/features/play/ozzie/`) and holds him still with Reduce Motion.
 - "Delete health data" also deletes `daily_rings`, because its goals come from health data. Points, streaks and the character stay (section 5 of HANDOFF.md).
-- Principles for later phases: friends see public game fields only (`get_friend_board()`), and sharing is opt-in with its own consent event.
+- **Friends (phase 2).** People become friends with a single-use invite code (8 characters without look-alikes such as 0/O or 1/I/L, valid 7 days; `create_friend_invite` reuses an open one). `accept_friend_invite` limits wrong codes to 10 an hour per user and returns a status instead of raising, so failed attempts are recorded. Each person can have at most 100 friends.
+- **Sharing is opt-in and works both ways.** The `friend_sharing` consent event turns it on or off. `get_friend_board()` shows a friend's name, level, Ozzie's mood, points today and this week (Monday to Sunday in their time zone), `any_goal` streak and today's rings only when both people share; otherwise the row carries just the id, so the app can say how many friends are not sharing yet. Health numbers (sleep minutes, steps, heart rate) are never on the board.
+- **High-fives:** one per friend per day, only between friends who both share (`send_high_five`).
+- **Display names** are what friends see. They start as the Google name, or empty ("Friend" on boards), never the e-mail prefix, and can be changed on the invite screen.
+- The app shows the league on Play (top three and the gap to the next person), a League screen (this week, today or streaks; high-five; long-press to remove a friend) and an Invite screen (share or copy the code, enter a code, sharing switch, name).
 
 ## 8. Risks
 - Testing-mode refresh tokens expire after about 7 days (section 1). Publish the consent screen or have testers reconnect weekly.
