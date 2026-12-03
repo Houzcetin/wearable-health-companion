@@ -67,6 +67,8 @@ void main() {
     expect(find.text(coach.reply.answer), findsOneWidget);
     expect(find.text('Demo data'), findsOneWidget);
     expect(find.text('Numbers used'), findsOneWidget);
+    // Answers now carry a chart, so Numbers used can sit below the fold.
+    await tester.ensureVisible(find.text('Numbers used'));
     await tester.tap(find.text('Numbers used'));
     await tester.pumpAndSettle();
     expect(find.text('Daily summaries: 2026-11-06 – 2026-11-12'), findsOneWidget);
@@ -95,6 +97,8 @@ void main() {
       );
     await startStage5(tester, screen: const CoachScreen(), coach: coach);
     await send(tester);
+    // Answers now carry a chart, so Numbers used can sit below the fold.
+    await tester.ensureVisible(find.text('Numbers used'));
     await tester.tap(find.text('Numbers used'));
     await tester.pumpAndSettle();
     await tester.ensureVisible(find.text('Top contributor dates'));

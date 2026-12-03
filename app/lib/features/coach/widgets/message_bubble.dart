@@ -3,11 +3,23 @@ import 'package:flutter/material.dart';
 import '../../../core/theme.dart';
 import '../../../core/widgets/connect_prompt.dart';
 import '../../../data/coach_repository.dart';
+import 'answer_visual.dart';
 import 'numbers_used.dart';
 
 class MessageBubble extends StatelessWidget {
-  const MessageBubble({super.key, required this.message});
+  const MessageBubble({
+    super.key,
+    required this.message,
+    this.question = '',
+    this.onFollowUp,
+  });
   final CoachMessage message;
+
+  /// The question this answer replies to; helps pick what to chart.
+  final String question;
+
+  /// Fills the input with a follow-up question (answers only).
+  final ValueChanged<String>? onFollowUp;
 
   @override
   Widget build(BuildContext context) {
@@ -59,6 +71,12 @@ class MessageBubble extends StatelessWidget {
                   const SizedBox(height: AppSpace.s),
                   const DemoDataChip(),
                 ],
+                AnswerVisual(
+                  facts: message.facts,
+                  answer: message.content,
+                  question: question,
+                  onFollowUp: onFollowUp,
+                ),
                 const SizedBox(height: AppSpace.m),
                 NumbersUsed(facts: message.facts),
               ],
