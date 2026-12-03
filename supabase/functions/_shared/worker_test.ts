@@ -347,3 +347,30 @@ Deno.test("users whose jobs all failed are not scored", async () => {
   });
   assertEquals(store.gameReads, []);
 });
+
+Deno.test("a long backfill stops jobs early so the device step still runs", async () => {
+  const store = new MemoryStore(
+    Array.from({ length: 30 }, (_, i) => ({ ...job(i + 1), date: `2026-11-${String(i + 1).padStart(2, "0")}` })),
+  );
+  store.scopes = [DEVICE_SCOPE];
+  let now = 0;
+  const result = await runWorker({
+    store,
+    clock: () => now,
+    timeBudgetMs: 1000,
+    healthForUser: () =>
+      Promise.resolve({
+        ...reader,
+        dailyRollUp: () => {
+          now += 100;
+          return Promise.resolve(steps);
+        },
+        pairedDevices: () =>
+          Promise.resolve({ pairedDevices: [{ name: "a", deviceType: "TRACKER", batteryLevel: 40 }] }),
+      }),
+  });
+  // Jobs stop at 750 ms of the 1000 ms budget; the rest is left for devices and the game.
+  assertEquals(result.processed < 30, true);
+  assertEquals(store.devices.length, 1);
+  assertEquals(store.devices[0].devices[0].battery_level, 40);
+});

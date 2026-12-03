@@ -5,6 +5,7 @@ import 'package:intl/intl.dart';
 
 import '../../core/theme.dart';
 import '../../core/widgets/app_card.dart';
+import '../../core/widgets/big_value.dart';
 import '../../core/widgets/connect_prompt.dart';
 import '../../data/providers.dart';
 import 'domain/trends.dart';
@@ -133,19 +134,24 @@ class _TrendsScreenState extends ConsumerState<TrendsScreen> {
         const SizedBox(height: AppSpace.s),
       ],
       AppCard(
-        padding: const EdgeInsets.fromLTRB(AppSpace.l, AppSpace.xl, AppSpace.l, AppSpace.l),
+        padding: const EdgeInsets.fromLTRB(AppSpace.l, AppSpace.l, AppSpace.l, AppSpace.l),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text(average == null ? period : '$period · average',
-              style: theme.textTheme.bodySmall?.copyWith(color: muted)),
+            Semantics(
+              label: average == null ? period : '$period · average',
+              child: ExcludeSemantics(
+                child: Text((average == null ? period : '$period · average').toUpperCase(),
+                  style: AppType.label(color: muted)),
+              ),
+            ),
             if (average != null) ...[
               const SizedBox(height: AppSpace.xs),
-              Text(_metric.valueLabel(average), style: theme.textTheme.headlineSmall),
+              BigValue(_metric.valueLabel(average), size: 52),
             ],
             const SizedBox(height: AppSpace.xs),
             Text(data.summary, key: const Key('trends-summary'),
-              style: theme.textTheme.bodyMedium?.copyWith(color: muted)),
+              style: theme.textTheme.bodyMedium?.copyWith(color: muted, fontSize: 15)),
             if (data.learning) ...[
               const SizedBox(height: AppSpace.s),
               Text('Still learning your usual range',
@@ -161,13 +167,16 @@ class _TrendsScreenState extends ConsumerState<TrendsScreen> {
         SectionHeader(_metric == TrendMetric.sleep
             ? 'Nights outside your usual range'
             : 'Days outside your usual range'),
-        AppCard(
-          padding: const EdgeInsets.symmetric(horizontal: AppSpace.l, vertical: AppSpace.xs),
+        // A timing board: ink by day, a deeper navy at night.
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: AppSpace.l, vertical: AppSpace.s),
+          decoration: BoxDecoration(
+            color: theme.brightness == Brightness.dark ? const Color(0xFF070F2A) : AppColors.ink,
+            borderRadius: BorderRadius.circular(16),
+          ),
           child: Column(children: [
-            for (var i = 0; i < outside.length; i++) ...[
-              if (i > 0) const Divider(),
+            for (var i = 0; i < outside.length; i++)
               _OutsideRow(day: outside[i], metric: _metric, usual: data.usual!),
-            ],
           ]),
         ),
       ],
@@ -191,22 +200,21 @@ class _OutsideRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
+    final palette = MetricColors.dark;
     final delta = day.value! - usual;
     return ConstrainedBox(
-      constraints: const BoxConstraints(minHeight: 48),
+      constraints: const BoxConstraints(minHeight: 40),
       child: Row(children: [
         Expanded(child: Text(DateFormat('EEE d MMM', 'en_US').format(day.date),
-          style: theme.textTheme.bodyMedium)),
+          style: AppType.mono(color: Colors.white))),
         Text(metric.valueLabel(day.value!),
-          style: theme.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600)),
+          style: AppType.mono(color: Colors.white, weight: FontWeight.w700)),
         const SizedBox(width: AppSpace.m),
         SizedBox(
           width: 84,
           child: Text('${delta < 0 ? '−' : '+'}${metric.differenceLabel(delta)}',
             textAlign: TextAlign.right,
-            style: theme.textTheme.bodySmall?.copyWith(
-              color: theme.colorScheme.onSurfaceVariant)),
+            style: AppType.mono(size: 13, color: delta < 0 ? palette.sleep : palette.heart)),
         ),
       ]),
     );

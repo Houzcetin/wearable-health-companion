@@ -12,7 +12,11 @@ class MessageBubble extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
+    final dark = Theme.of(context).brightness == Brightness.dark;
     final user = message.isUser;
+    // Your messages: ink by day, volt at night. The coach answers on a card.
+    final userBg = dark ? AppColors.volt : AppColors.ink;
+    final userFg = dark ? AppColors.ink : Colors.white;
     const r = Radius.circular(AppRadius.card);
     const tail = Radius.circular(6);
     return Align(
@@ -23,9 +27,9 @@ class MessageBubble extends StatelessWidget {
         ),
         child: Container(
           margin: const EdgeInsets.symmetric(vertical: 6),
-          padding: const EdgeInsets.all(14),
+          padding: EdgeInsets.fromLTRB(16, user ? 12 : 14, 16, user ? 12 : 14),
           decoration: BoxDecoration(
-            color: user ? scheme.primaryContainer : scheme.surfaceContainerLowest,
+            color: user ? userBg : scheme.surfaceContainerLowest,
             border: user ? null : Border.all(color: scheme.outlineVariant),
             borderRadius: BorderRadius.only(
               topLeft: r, topRight: r,
@@ -36,13 +40,17 @@ class MessageBubble extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
+              if (!user) ...[
+                const CoachTag(),
+                const SizedBox(height: AppSpace.s),
+              ],
               Semantics(
                 label: user ? 'You' : 'Coach',
                 child: Text(
                   message.content,
                   style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                    fontSize: 15, fontWeight: FontWeight.w400, height: 1.45,
-                    color: user ? scheme.onPrimaryContainer : scheme.onSurface,
+                    fontSize: 16, fontWeight: user ? FontWeight.w500 : FontWeight.w400, height: 1.45,
+                    color: user ? userFg : scheme.onSurface,
                   ),
                 ),
               ),
@@ -60,4 +68,18 @@ class MessageBubble extends StatelessWidget {
       ),
     );
   }
+}
+
+/// The small volt "COACH" tag on the coach's answers and tips.
+class CoachTag extends StatelessWidget {
+  const CoachTag({super.key});
+
+  @override
+  Widget build(BuildContext context) => ExcludeSemantics(
+    child: Container(
+      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+      decoration: BoxDecoration(color: AppColors.volt, borderRadius: BorderRadius.circular(4)),
+      child: Text('COACH', style: AppType.label(size: 11, color: AppColors.ink)),
+    ),
+  );
 }

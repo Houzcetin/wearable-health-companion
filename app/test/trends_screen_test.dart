@@ -26,8 +26,10 @@ void main() {
     expect(find.text('This week you averaged 7 h 00 min of sleep, '
       '30 min below typical.'), findsOneWidget);
     final chart = tester.widget<BarChart>(find.byType(BarChart));
-    expect(chart.data.extraLinesData.horizontalLines.single.y, 7.5);
-    expect(chart.data.extraLinesData.horizontalLines.single.dashArray, [6, 4]);
+    // The dashed line is the typical value; the solid ones edge the usual range.
+    final typical = chart.data.extraLinesData.horizontalLines.where((l) => l.dashArray != null);
+    expect(typical.single.y, 7.5);
+    expect(typical.single.dashArray, [6, 4]);
     expect(chart.data.barGroups.length, 7);
   });
 

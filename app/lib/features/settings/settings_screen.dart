@@ -156,93 +156,115 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                     ),
                     const SizedBox(height: AppSpace.s),
                   ],
-                  AppCard(
-                    padding: const EdgeInsets.fromLTRB(AppSpace.l, 14, 14, 14),
-                    child: Row(children: [
-                      CircleAvatar(
-                        radius: 22,
-                        backgroundColor: scheme.primaryContainer,
-                        foregroundColor: scheme.primary,
-                        child: email == null || email.isEmpty
-                            ? const Icon(Icons.person_outline)
-                            : Text(email.characters.first.toUpperCase(),
-                                style: theme.textTheme.titleMedium?.copyWith(
-                                  color: scheme.primary)),
-                      ),
-                      const SizedBox(width: AppSpace.m),
-                      Expanded(
+                  // Account and connection on one navy card, drawn with the
+                  // night theme so everything inside reads on navy.
+                  Theme(
+                    data: buildTheme(Brightness.dark),
+                    child: Builder(builder: (context) {
+                      final theme = Theme.of(context);
+                      final scheme = theme.colorScheme;
+                      return Container(
+                        padding: const EdgeInsets.fromLTRB(AppSpace.l, 14, 14, AppSpace.l),
+                        decoration: BoxDecoration(
+                          color: AppColors.navy,
+                          borderRadius: BorderRadius.circular(20),
+                        ),
                         child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
-                            Text('Account', style: theme.textTheme.titleSmall),
-                            Text(
-                              email ?? (configured ? 'Not signed in' : 'Backend not configured'),
-                              overflow: TextOverflow.ellipsis,
-                              style: theme.textTheme.bodySmall?.copyWith(
-                                color: scheme.onSurfaceVariant),
+                            Row(children: [
+                              CircleAvatar(
+                                radius: 22,
+                                backgroundColor: AppColors.volt,
+                                foregroundColor: AppColors.ink,
+                                child: email == null || email.isEmpty
+                                    ? const Icon(Icons.person_outline)
+                                    : Text(email.characters.first.toUpperCase(),
+                                        style: AppType.number(24, color: AppColors.ink)),
+                              ),
+                              const SizedBox(width: AppSpace.m),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text('Account', style: theme.textTheme.titleSmall),
+                                    Text(
+                                      email ?? (configured ? 'Not signed in' : 'Backend not configured'),
+                                      overflow: TextOverflow.ellipsis,
+                                      style: theme.textTheme.bodySmall?.copyWith(
+                                        color: scheme.onSurfaceVariant),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              if (configured && user != null)
+                                OutlinedButton(
+                                  onPressed: _busy ? null : _signOut,
+                                  child: Text(_working == 'Signing out…' ? 'Signing out…' : 'Sign out'),
+                                ),
+                            ]),
+                            const SizedBox(height: AppSpace.m),
+                            Container(
+                              padding: const EdgeInsets.all(AppSpace.m),
+                              decoration: BoxDecoration(
+                                color: const Color(0xFF16295E),
+                                borderRadius: BorderRadius.circular(14),
+                              ),
+                              child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                                  children: [
+                                    Row(children: [
+                                      MetricIcon(
+                                        icon: Icons.watch_outlined,
+                                        color: scheme.onSurface,
+                                        tint: scheme.surfaceContainer,
+                                      ),
+                                      const SizedBox(width: AppSpace.m),
+                                      Expanded(
+                                        child: Column(
+                                          crossAxisAlignment: CrossAxisAlignment.start,
+                                          children: [
+                                            Text('Google Health', style: theme.textTheme.titleSmall),
+                                            Text(
+                                              demo
+                                                  ? 'Demo data, not from a device'
+                                                  : lastSynced == null
+                                                  ? 'Not synced yet'
+                                                  : 'Synced ${DateFormat('MMM d, h:mm a', 'en_US').format(lastSynced.toLocal())}',
+                                              style: theme.textTheme.bodySmall?.copyWith(
+                                                color: scheme.onSurfaceVariant),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                      _StatusPill(label: status, ok: active),
+                                    ]),
+                                    if (active) const DeviceBatteryBar.detail(),
+                                    if (configured && user != null) ...[
+                                      const SizedBox(height: AppSpace.l),
+                                      if (active)
+                                        OutlinedButton(
+                                          onPressed: _busy ? null : () => context.go('/connect'),
+                                          child: const Text('Manage connection'),
+                                        )
+                                      else
+                                        FilledButton(
+                                          onPressed: _busy ? null : () => context.go('/connect'),
+                                          child: const Text('Connect'),
+                                        ),
+                                    ],
+                                    if (connection.hasError)
+                                      TextButton(
+                                        onPressed: _busy ? null : () => ref.invalidate(connectionProvider),
+                                        child: const Text('Retry connection status'),
+                                      ),
+                                  ],
+                                ),
                             ),
                           ],
                         ),
-                      ),
-                      if (configured && user != null)
-                        OutlinedButton(
-                          onPressed: _busy ? null : _signOut,
-                          child: Text(_working == 'Signing out…' ? 'Signing out…' : 'Sign out'),
-                        ),
-                    ]),
-                  ),
-                  const SizedBox(height: AppSpace.m),
-                  AppCard(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        Row(children: [
-                          MetricIcon(
-                            icon: Icons.watch_outlined,
-                            color: scheme.onSurface,
-                            tint: scheme.surfaceContainer,
-                          ),
-                          const SizedBox(width: AppSpace.m),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text('Google Health', style: theme.textTheme.titleSmall),
-                                Text(
-                                  demo
-                                      ? 'Demo data, not from a device'
-                                      : lastSynced == null
-                                      ? 'Not synced yet'
-                                      : 'Synced ${DateFormat('MMM d, h:mm a', 'en_US').format(lastSynced.toLocal())}',
-                                  style: theme.textTheme.bodySmall?.copyWith(
-                                    color: scheme.onSurfaceVariant),
-                                ),
-                              ],
-                            ),
-                          ),
-                          _StatusPill(label: status, ok: active),
-                        ]),
-                        if (active) const DeviceBatteryBar.detail(),
-                        if (configured && user != null) ...[
-                          const SizedBox(height: AppSpace.l),
-                          if (active)
-                            OutlinedButton(
-                              onPressed: _busy ? null : () => context.go('/connect'),
-                              child: const Text('Manage connection'),
-                            )
-                          else
-                            FilledButton(
-                              onPressed: _busy ? null : () => context.go('/connect'),
-                              child: const Text('Connect'),
-                            ),
-                        ],
-                        if (connection.hasError)
-                          TextButton(
-                            onPressed: _busy ? null : () => ref.invalidate(connectionProvider),
-                            child: const Text('Retry connection status'),
-                          ),
-                      ],
-                    ),
+                      );
+                    }),
                   ),
                   if (_error != null) ...[
                     const SizedBox(height: AppSpace.m),

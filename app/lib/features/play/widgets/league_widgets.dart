@@ -26,9 +26,8 @@ class FriendAvatar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
     final color = row.isMe
-        ? theme.colorScheme.primary
+        ? AppColors.volt
         : _avatarColors[row.userId.codeUnits.fold(0, (a, b) => a + b) % _avatarColors.length];
     return ExcludeSemantics(
       child: Container(
@@ -38,7 +37,7 @@ class FriendAvatar extends StatelessWidget {
         decoration: BoxDecoration(color: color, shape: BoxShape.circle),
         child: Text(
           row.initial,
-          style: theme.textTheme.titleSmall?.copyWith(color: Colors.white, fontWeight: FontWeight.w700),
+          style: AppType.number(size * 0.55, color: row.isMe ? AppColors.ink : Colors.white),
         ),
       ),
     );
@@ -105,7 +104,9 @@ class LeagueRow extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: AppSpace.s, vertical: AppSpace.s),
           decoration: row.isMe
               ? BoxDecoration(
-                  color: theme.colorScheme.primary.withValues(alpha: 0.08),
+                  color: AppColors.volt.withValues(
+                    alpha: theme.brightness == Brightness.dark ? 0.14 : 0.32,
+                  ),
                   borderRadius: BorderRadius.circular(AppRadius.inset),
                 )
               : null,
@@ -116,7 +117,7 @@ class LeagueRow extends StatelessWidget {
                   width: 22,
                   child: Text(
                     '$rank',
-                    style: theme.textTheme.titleSmall?.copyWith(color: medal, fontWeight: FontWeight.w800),
+                    style: AppType.number(24, color: medal),
                   ),
                 ),
               ),
@@ -152,7 +153,7 @@ class LeagueRow extends StatelessWidget {
               ExcludeSemantics(
                 child: Text(
                   row.valueLabel(metric),
-                  style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700),
+                  style: AppType.mono(size: 14, weight: FontWeight.w700, color: theme.colorScheme.onSurface),
                 ),
               ),
               ?trailing,
@@ -294,12 +295,12 @@ class LeagueCard extends ConsumerWidget {
                       'Friends league',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: theme.textTheme.titleSmall,
+                      style: AppType.number(26, color: theme.colorScheme.onSurface),
                     ),
                   ),
                   Text(
                     board.timeLeft,
-                    style: theme.textTheme.labelMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+                    style: AppType.label(color: theme.colorScheme.onSurfaceVariant),
                   ),
                   const Icon(Icons.chevron_right, size: 20),
                 ],
@@ -357,7 +358,7 @@ class _InviteCta extends StatelessWidget {
             children: [
               const Text('🙌', style: TextStyle(fontSize: 22)),
               const SizedBox(width: AppSpace.s),
-              Expanded(child: Text(title, style: theme.textTheme.titleSmall)),
+              Expanded(child: Text(title, style: AppType.number(26, color: theme.colorScheme.onSurface))),
             ],
           ),
           const SizedBox(height: AppSpace.s),
@@ -366,7 +367,7 @@ class _InviteCta extends StatelessWidget {
             style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
           ),
           const SizedBox(height: AppSpace.m),
-          FilledButton.tonal(
+          FilledButton(
             onPressed: () => context.push('/play/invite'),
             child: Text(action),
           ),

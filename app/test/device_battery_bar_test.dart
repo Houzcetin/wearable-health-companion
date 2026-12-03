@@ -42,7 +42,7 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  LinearProgressIndicator bar(WidgetTester tester) =>
+  BatteryCells bar(WidgetTester tester) =>
       tester.widget(find.byKey(const Key('device-battery-bar')));
 
   testWidgets('Today pill shows the battery and speaks the full status', (tester) async {
@@ -72,7 +72,8 @@ void main() {
     );
     expect(find.text('Medium'), findsOneWidget);
     expect(find.textContaining('Synced 3 h ago'), findsOneWidget);
-    expect(bar(tester).value, 0.6);
+    expect(bar(tester).fill, 60);
+    expect(bar(tester).lit, 6);
     expect(find.text('Fitbit Air'), findsOneWidget);
   });
 
@@ -96,8 +97,8 @@ void main() {
 
   test('bar colours follow the battery thresholds', () {
     final scheme = buildTheme(Brightness.light).colorScheme;
-    expect(batteryColor(100, scheme), scheme.primary);
-    expect(batteryColor(50, scheme), scheme.primary);
+    expect(batteryColor(100, scheme), AppColors.activity);
+    expect(batteryColor(50, scheme), AppColors.activity);
     expect(batteryColor(49, scheme), AppColors.points);
     expect(batteryColor(20, scheme), AppColors.points);
     expect(batteryColor(19, scheme), scheme.error);
