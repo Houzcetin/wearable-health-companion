@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../data/health_repository.dart';
+import '../demo/demo_mode.dart';
 import '../theme.dart';
 import 'app_card.dart';
 
@@ -63,15 +65,19 @@ class ConnectPrompt extends StatelessWidget {
   }
 }
 
-/// The "Demo data" chip shown above sample rows.
-class DemoDataChip extends StatelessWidget {
+/// The "Demo data" chip shown above sample rows in the real app, so a user
+/// who has not connected yet never mistakes them for their own data. The demo
+/// build (`DEMO_MODE`) is sample data throughout, so there it shows nothing.
+class DemoDataChip extends ConsumerWidget {
   const DemoDataChip({super.key});
   @override
-  Widget build(BuildContext context) => const Align(
-    alignment: Alignment.centerLeft,
-    child: Chip(
-      avatar: Icon(Icons.science_outlined, size: 18),
-      label: Text('Demo data'),
-    ),
-  );
+  Widget build(BuildContext context, WidgetRef ref) => ref.watch(demoModeProvider)
+      ? const SizedBox.shrink()
+      : const Align(
+          alignment: Alignment.centerLeft,
+          child: Chip(
+            avatar: Icon(Icons.science_outlined, size: 18),
+            label: Text('Demo data'),
+          ),
+        );
 }

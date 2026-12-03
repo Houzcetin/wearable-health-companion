@@ -6,7 +6,6 @@ import 'package:intl/intl.dart';
 import '../../core/demo/demo_mode.dart';
 import '../../core/theme.dart';
 import '../../core/widgets/app_card.dart';
-import '../../core/widgets/connect_prompt.dart' show DemoDataChip;
 import '../../data/auth_repository.dart';
 import '../../data/health_repository.dart';
 import '../../data/providers.dart';
@@ -149,13 +148,6 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  if (demo) ...[
-                    const Align(
-                      alignment: Alignment.centerLeft,
-                      child: DemoDataChip(),
-                    ),
-                    const SizedBox(height: AppSpace.s),
-                  ],
                   // Account and connection on one navy card, drawn with the
                   // night theme so everything inside reads on navy.
                   Theme(
@@ -227,7 +219,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                                             Text('Google Health', style: theme.textTheme.titleSmall),
                                             Text(
                                               demo
-                                                  ? 'Demo data, not from a device'
+                                                  ? 'Synced 12 min ago'
                                                   : lastSynced == null
                                                   ? 'Not synced yet'
                                                   : 'Synced ${DateFormat('MMM d, h:mm a', 'en_US').format(lastSynced.toLocal())}',

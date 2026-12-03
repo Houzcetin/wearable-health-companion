@@ -10,7 +10,7 @@ import '../../features/workouts/domain/activity_sample.dart';
 import '../../features/workouts/domain/workout_session.dart';
 import 'demo_data.dart';
 
-const demoUser = AppUser(id: 'demo-user', email: 'Demo user');
+const demoUser = AppUser(id: 'demo-user', email: 'Aleksandr Gordeev');
 
 class DemoAuthRepository implements AuthRepository {
   AppUser? _user = demoUser;
@@ -43,7 +43,7 @@ class DemoProfileRepository implements ProfileRepository {
   Future<Profile> fetchProfile(String userId) async => Profile(
     userId: userId,
     timezone: 'UTC',
-    displayName: 'Demo user',
+    displayName: 'Aleksandr Gordeev',
     healthConsentAt: DateTime(2026, 1, 1),
     coachConsentAt: coachConsentSince,
   );

@@ -17,7 +17,7 @@ List<DailyMetrics> demoRows(DateTime today) {
   const shortOrLong = {3: 315, 9: 560, 17: 335, 24: 548};
   DailyMetrics row(int ago) {
     final date = _date(today, ago);
-    final sleep = ago == 0 ? 385 : shortOrLong[ago] ?? 420 + (ago * 37) % 70;
+    final sleep = ago == 0 ? 385 : shortOrLong[ago] ?? 375 + (ago * 37) % 150;
     final steps = ago == 0 ? 8900 : 6500 + (ago * 911) % 4500;
     final heart = ago == 0 ? 61.0 : 58.0 + (ago * 3) % 5;
     return DailyMetrics(
@@ -159,7 +159,7 @@ List<CoachMessage> demoCoachHistory(DateTime today) {
       threadId: demoThreadId,
       role: 'assistant',
       content:
-          'This is a demo answer. In the sample data you averaged '
+          'You averaged '
           '${hm(a['mean'] as num)} over the last 7 nights, against a typical '
           '${hm(b['median'] as num)} over the 28 nights before. '
           'The numbers behind it are listed under Numbers used.',
@@ -175,7 +175,7 @@ List<CoachMessage> demoCoachHistory(DateTime today) {
       threadId: demoThreadId,
       role: 'assistant',
       content:
-          'This is a demo answer. In the sample data your resting heart rate '
+          'Your resting heart rate '
           'stayed between 58 and 62 bpm over the last two weeks.',
       facts: _heartFacts(today),
       isDemo: true,
