@@ -1,10 +1,11 @@
 import 'package:flutter_timezone/flutter_timezone.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
-/// When the coach moved to its current model provider (Gemini). Coach consent
-/// given before this does not count: people must read the new disclosure and
-/// agree again. The server checks the same date (COACH_CONSENT_SINCE).
-final coachConsentSince = DateTime.utc(2026, 12, 3);
+/// When the coach moved to its current model provider (back to Claude after a
+/// trial on Gemini). Coach consent given before this does not count: people
+/// must read the current disclosure and agree again. The server checks the same
+/// time (COACH_CONSENT_SINCE).
+final coachConsentSince = DateTime.utc(2026, 12, 3, 17);
 
 class Profile {
   const Profile({
