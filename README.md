@@ -64,19 +64,15 @@
 
 ```mermaid
 flowchart TB
-    subgraph Data["Health data"]
+    subgraph SYNC["1 · Sync: health data in"]
         direction LR
-        F[Fitbit Air] --> G[Google Health API v4]
+        F[Fitbit Air] --> G[Google Health API v4] -->|webhook, pg_cron, manual| W[sync-worker<br>Edge Function] --> DB[(Postgres<br>daily aggregates<br>RLS + Vault)]
     end
-    subgraph Backend["Supabase"]
+    subgraph USE["2 · Use: app and coach"]
         direction LR
-        W[sync-worker<br>Edge Function] --> DB[(Postgres<br>daily aggregates<br>RLS + Vault)]
-        C[coach<br>Edge Function] -->|tool calls| DB
+        A[Flutter app<br>iOS · Android · Web] -->|question| C[coach<br>Edge Function] <-->|tool loop| L[Claude]
     end
-    G -->|webhook, pg_cron, manual sync| W
-    DB --> A[Flutter app<br>iOS · Android · Web]
-    A -->|question| C
-    C <--> L[Claude]
+    SYNC -->|"your own daily values"| USE
 ```
 
 - Only **daily aggregates** are stored, never raw streams. Google tokens are encrypted in Supabase Vault and every table has row-level security.
