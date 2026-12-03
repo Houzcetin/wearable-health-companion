@@ -12,6 +12,7 @@ that database, then run:
 psql -X -v ON_ERROR_STOP=1 -f supabase/tests/security_hardening.sql
 psql -X -v ON_ERROR_STOP=1 -f supabase/tests/sync_worker.sql
 psql -X -v ON_ERROR_STOP=1 -f supabase/tests/play.sql
+psql -X -v ON_ERROR_STOP=1 -f supabase/tests/challenges.sql
 python3 supabase/tests/sync_worker_concurrency.py
 ```
 
@@ -25,6 +26,12 @@ XP, best streak, client write denial), own-row rings, health-only deletion, invi
 codes (format, reuse, typing variants, single use, the guessing limit, older hex
 codes), two-way sharing on the board, the Monday-to-Sunday week, high-fives (once a
 day, friends who share only, RLS), removal, display names and account deletion.
+`challenges.sql` covers duels and team relays: RPC-only access, the kind and length
+checks, sharing consent and friends-only invites, the limit of three, invites that
+expire at the start, cancelling when nobody joins, leaving before and during a race,
+scores hidden while either person does not share, results saved a day after the end
+(win, draw, leaving loses, relay done or missed), results surviving health-data
+deletion, and account deletion.
 All SQL files roll back their fixtures.
 
 The concurrency script requires only Python's standard library and `psql`. It
