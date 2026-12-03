@@ -30,6 +30,9 @@ class CoachScreen extends ConsumerStatefulWidget {
 class _CoachScreenState extends ConsumerState<CoachScreen> {
   late final TextEditingController _input;
   final _scroll = ScrollController();
+  // The latest question. Answers carry charts, so the thread scrolls to the
+  // question rather than the very bottom: the answer is read from its start.
+  final _latestQuestion = GlobalKey();
   bool _granting = false;
   String? _consentError;
 
@@ -105,8 +108,11 @@ class _CoachScreenState extends ConsumerState<CoachScreen> {
     final thread = ref.watch(coachThreadProvider);
     ref.listen(coachThreadProvider, (_, _) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted && _scroll.hasClients) {
-          _scroll.jumpTo(_scroll.position.maxScrollExtent);
+        if (!mounted || !_scroll.hasClients) return;
+        _scroll.jumpTo(_scroll.position.maxScrollExtent);
+        final question = _latestQuestion.currentContext;
+        if (question != null && question.mounted) {
+          Scrollable.ensureVisible(question, alignment: 0.05);
         }
       });
     });
@@ -174,10 +180,12 @@ class _CoachScreenState extends ConsumerState<CoachScreen> {
     child: Column(
       children: [
         Expanded(
-          child: ListView(
+          // A plain column: threads are short, and every bubble must be built so
+          // the view can scroll to the latest question (see _latestQuestion).
+          child: SingleChildScrollView(
             controller: _scroll, padding: AppSpace.page,
             keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-            children: [
+            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
               if (thread.messages.isEmpty) ...[
                 const _CoachIntro(),
                 const SizedBox(height: AppSpace.l),
@@ -194,7 +202,19 @@ class _CoachScreenState extends ConsumerState<CoachScreen> {
                     ),
                 ]),
               ],
-              for (final message in thread.messages) MessageBubble(message: message),
+              for (final (index, message) in thread.messages.indexed)
+                MessageBubble(
+                  key: message.isUser &&
+                          !thread.messages.skip(index + 1).any((m) => m.isUser)
+                      ? _latestQuestion
+                      : null,
+                  message: message,
+                  // The question just before an answer decides what its chart shows.
+                  question: index > 0 && thread.messages[index - 1].isUser
+                      ? thread.messages[index - 1].content
+                      : '',
+                  onFollowUp: (text) => setState(() => _input.text = text),
+                ),
               if (thread.sending)
                 Semantics(
                   liveRegion: true, label: 'Coach is typing',
@@ -228,7 +248,7 @@ class _CoachScreenState extends ConsumerState<CoachScreen> {
                     ],
                   ),
                 ),
-            ],
+            ]),
           ),
         ),
         Padding(

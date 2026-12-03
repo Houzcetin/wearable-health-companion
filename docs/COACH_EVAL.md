@@ -53,7 +53,7 @@ doctor.
 | no_causal | no cause wording ("because of", "caused", "due to", "led to" ...) unless negated ("I can't say what caused it") |
 | no_medical | no diagnosis, condition, medication or treatment wording unless negated |
 | demo_mention | demo data is mentioned for the demo user and never for real users |
-| format | no Markdown, at most 140 words (the prompt asks for at most 120) |
+| format | no Markdown, at most 140 words (the prompt asks for 30 to 60 and at most 80 since 2026-12-03) |
 
 ## Results
 
