@@ -11,6 +11,17 @@ tokens, so configure the provider spend limit too. The eval runs on your own com
 key only at the prompt in [Re-measure with Sonnet](COACH_EVAL.md#re-measure-with-sonnet), never in
 a file or this environment.
 
+## Web app with real data (since 2026-12-03)
+
+The Pages workflow publishes two builds of the same code:
+
+- `https://houzcetin.github.io/wearable-health-companion/`: the demo, with sample data and no sign-in.
+- `https://houzcetin.github.io/wearable-health-companion/app/`: the real app, with Google sign-in through Supabase's redirect flow. It is built only when the repository variables `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY` exist (Settings > Secrets and variables > Actions > Variables). Both values are public.
+
+One-time setup: Supabase > Authentication > URL Configuration > Redirect URLs must include `https://houzcetin.github.io/wearable-health-companion/app/**`. The Google web client already allows Supabase's `/auth/v1/callback`.
+
+On the web, Google Health cannot be connected, because the connect flow returns to the app's URL scheme. Connect once from the phone app; sync runs on the server, so the data then shows on the web too. Workout detection needs phone sensors and is off on the web.
+
 ## Coach provider: Gemini free tier (since 2026-12-03)
 
 The coach Edge Function picks its model API from secrets, so no code change is needed to switch.
