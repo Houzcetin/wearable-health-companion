@@ -8,6 +8,9 @@ import '../features/coach/coach_screen.dart';
 import '../features/play/invite_screen.dart';
 import '../features/play/league_screen.dart';
 import '../features/play/play_screen.dart';
+import '../features/play/track/challenge_screen.dart';
+import '../features/play/track/finish_screen.dart';
+import '../features/play/track/new_challenge_screen.dart';
 import '../features/settings/settings_screen.dart';
 import '../features/today/today_screen.dart';
 import '../features/trends/trends_screen.dart';
@@ -90,6 +93,17 @@ final routerProvider = Provider<GoRouter>((ref) {
             routes: [
               GoRoute(path: 'league', builder: (_, _) => const LeagueScreen()),
               GoRoute(path: 'invite', builder: (_, _) => const InviteScreen()),
+              GoRoute(path: 'challenge/new', builder: (_, _) => const NewChallengeScreen()),
+              GoRoute(
+                path: 'challenge/:id',
+                builder: (_, state) => ChallengeScreen(id: _challengeId(state)),
+                routes: [
+                  GoRoute(
+                    path: 'finish',
+                    builder: (_, state) => FinishScreen(id: _challengeId(state)),
+                  ),
+                ],
+              ),
             ],
           )]),
           StatefulShellBranch(routes: [GoRoute(
@@ -169,3 +183,6 @@ class _Shell extends ConsumerWidget {
     ),
   );
 }
+
+/// The challenge id in a /play/challenge/:id path; -1 (no such challenge) if malformed.
+int _challengeId(GoRouterState state) => int.tryParse(state.pathParameters['id'] ?? '') ?? -1;

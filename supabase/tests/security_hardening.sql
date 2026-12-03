@@ -113,11 +113,8 @@ end $$;
 update public.profiles set timezone = 'UTC'
 where user_id = '00000000-0000-4000-8000-000000000001';
 
--- Real authenticated writes exercise RLS as well as the SECURITY DEFINER join RPC.
-insert into public.challenges (creator_id, title, type, metric, starts_at, ends_at)
-values ('00000000-0000-4000-8000-000000000002', 'Security test', 'competitive',
-  'steps', current_date, current_date + 1);
-select set_config('security_test.challenge_id', currval('public.challenges_id_seq')::text, true);
+-- Real authenticated calls exercise RLS as well as the SECURITY DEFINER challenge RPCs
+-- (supabase/tests/challenges.sql covers challenges in full).
 insert into public.friendships (user_a, user_b)
 values ('00000000-0000-4000-8000-000000000001', '00000000-0000-4000-8000-000000000002');
 
@@ -131,11 +128,11 @@ do $$ begin
   assert (select timezone = 'UTC' from public.profiles where user_id = auth.uid());
 end $$;
 select pg_temp.expect_error($sql$
-  select public.join_challenge(current_setting('security_test.challenge_id')::bigint)
+  select public.create_challenge('duel', '2days', '{00000000-0000-4000-8000-000000000002}')
 $sql$, '42501', 'sharing consent required');
 select pg_temp.expect_error($sql$
-  insert into public.challenges (creator_id, title, type, metric, starts_at, ends_at)
-  values (auth.uid(), 'No consent', 'competitive', 'steps', current_date, current_date + 1)
+  insert into public.challenges (creator_id, title, type, metric, starts_at, ends_at, length)
+  values (auth.uid(), 'Direct', 'competitive', 'points', current_date, current_date + 1, '2days')
 $sql$, '42501');
 select pg_temp.expect_error('truncate public.daily_metrics', '42501');
 
@@ -145,11 +142,11 @@ do $$ begin
   assert (select sharing_consent_at = now() from public.profiles where user_id = auth.uid());
   assert (select bool_and(at = now()) from public.consent_events where user_id = auth.uid());
 end $$;
-select public.join_challenge(current_setting('security_test.challenge_id')::bigint);
--- Repeated joins remain idempotent.
-select public.join_challenge(current_setting('security_test.challenge_id')::bigint);
-insert into public.challenges (creator_id, title, type, metric, starts_at, ends_at)
-values (auth.uid(), 'With consent', 'competitive', 'points', current_date, current_date + 1);
+do $$ begin
+  -- With consent the call goes through; the friend does not share, so nothing is created.
+  assert public.create_challenge('duel', '2days', '{00000000-0000-4000-8000-000000000002}')
+         ->>'status' = 'friend_unavailable';
+end $$;
 do $$ begin
   assert (select code ~ '^[2-9A-HJKMNP-Z]{8}$' from public.create_friend_invite()),
     'invite must be 8 characters without look-alikes (see play_friends.sql for guessing limits)';
@@ -162,10 +159,6 @@ select pg_temp.expect_error($sql$
   insert into public.tasks (user_id, title, metric, comparator, target, period, origin)
   values (auth.uid(), 'Invalid metric', 'user_id', 'gte', 1, 'daily', 'user')
 $sql$, '23514');
-select pg_temp.expect_error($sql$
-  insert into public.challenges (creator_id, title, type, metric, starts_at, ends_at)
-  values (auth.uid(), 'Invalid metric', 'competitive', 'user_id', current_date, current_date + 1)
-$sql$, '23514');
 insert into public.tasks (user_id, title, metric, comparator, target, period, origin)
 select auth.uid(), 'Allowed metric', metric, 'gte', 1, 'daily', 'user'
 from unnest(array[
@@ -173,14 +166,11 @@ from unnest(array[
   'bedtime','wake_time','resting_hr','hrv_ms','spo2_avg','steps',
   'active_zone_min','active_min','total_calories','exercise_count'
 ]) as metric;
-insert into public.challenges (creator_id, title, type, metric, starts_at, ends_at)
-select auth.uid(), 'Allowed metric', 'competitive', metric, current_date, current_date + 1
-from unnest(array['points','steps','active_zone_min','sleep_window']) as metric;
--- Consent withdrawal must also prevent an already joined user from calling join again.
+-- Consent withdrawal also stops starting challenges again.
 insert into public.consent_events (user_id, kind, granted)
 values (auth.uid(), 'friend_sharing', false);
 select pg_temp.expect_error($sql$
-  select public.join_challenge(current_setting('security_test.challenge_id')::bigint)
+  select public.create_challenge('duel', '2days', '{00000000-0000-4000-8000-000000000002}')
 $sql$, '42501', 'sharing consent required');
 reset role;
 
