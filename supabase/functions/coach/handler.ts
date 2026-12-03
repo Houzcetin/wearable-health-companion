@@ -185,6 +185,12 @@ export async function handler(req: Request, deps: Dependencies): Promise<Respons
         const answer = response.content.filter((block) => block.type === "text")
           .map((block) => typeof block.text === "string" ? block.text : "").join("\n").trim();
         if (!answer) throw new HttpError(502, "coach_unavailable");
+        // Every number must come from a tool. An answer with digits but no tool
+        // call may contain invented values, so it is not shown.
+        if (!facts.tools.length && /\d/.test(answer)) {
+          console.warn("coach answer had numbers without a tool call");
+          throw new HttpError(502, "coach_unavailable");
+        }
         const saved = await db.from("coach_messages").insert({
           user_id: userId,
           thread_id: threadId,

@@ -195,3 +195,17 @@ Deno.test("tool calls go back exactly as received, keeping Gemini thought signat
   assertEquals(chat[2], { role: "assistant", content: null, tool_calls: [call] });
   assertEquals(chat[3], { role: "tool", tool_call_id: "g1", content: "{}" });
 });
+
+Deno.test("the first call must use a tool; after tool results the model may answer", async () => {
+  const sent: Record<string, unknown>[] = [];
+  const fetcher = ((_url: string, init?: RequestInit) => {
+    sent.push(JSON.parse(String(init?.body)));
+    return Promise.resolve(
+      Response.json({ choices: [{ finish_reason: "stop", message: { content: "ok" } }] }),
+    );
+  }) as typeof fetch;
+  const create = createOpenAIMessage(() => "key", fetcher);
+  await create({ ...params, messages: [{ role: "user", content: "How was my sleep?" }] });
+  await create(params);
+  assertEquals(sent.map((body) => body.tool_choice), ["required", "auto"]);
+});
