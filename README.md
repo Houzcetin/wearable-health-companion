@@ -63,13 +63,19 @@
 ## How it works
 
 ```mermaid
-flowchart LR
-    F[Fitbit Air] --> G[Google Health API v4]
-    G -->|webhook, pg_cron, manual sync| W[sync-worker<br>Edge Function]
-    W --> DB[(Postgres<br>daily aggregates<br>RLS + Vault)]
+flowchart TB
+    subgraph Data["Health data"]
+        direction LR
+        F[Fitbit Air] --> G[Google Health API v4]
+    end
+    subgraph Backend["Supabase"]
+        direction LR
+        W[sync-worker<br>Edge Function] --> DB[(Postgres<br>daily aggregates<br>RLS + Vault)]
+        C[coach<br>Edge Function] -->|tool calls| DB
+    end
+    G -->|webhook, pg_cron, manual sync| W
     DB --> A[Flutter app<br>iOS · Android · Web]
-    A -->|question| C[coach<br>Edge Function]
-    C -->|tool calls| DB
+    A -->|question| C
     C <--> L[Claude]
 ```
 
