@@ -7,6 +7,7 @@ Deno.test("the coach prompt asks for short, direct answers and keeps its safety 
       "start with the direct answer in one sentence",
       "Aim for 30 to 60 words and never more than 80",
       "at most three numbers",
+      "such as Mon 30 Nov",
       "Always call a tool before stating any number",
       "Describe patterns, never causes",
       "do not diagnose",
