@@ -1,4 +1,4 @@
-import { DEVICE_SCOPE, mapPairedDevices } from "./devices.ts";
+import { describePairedDevices, DEVICE_SCOPE, mapPairedDevices } from "./devices.ts";
 import { GOOGLE_SCOPES } from "./google.ts";
 import { assertEquals } from "./test_helpers.ts";
 
@@ -66,4 +66,19 @@ Deno.test("paired devices ignore malformed bodies, duplicates and cap the list",
 
 Deno.test("the connect flow requests the paired-devices scope", () => {
   assertEquals(GOOGLE_SCOPES.includes(DEVICE_SCOPE), true);
+});
+
+Deno.test("paired devices keep watches too, and describe a response without names", () => {
+  const body = {
+    pairedDevices: [
+      { name: "users/me/pairedDevices/w", deviceType: "SMART_WATCH", batteryLevel: 30 },
+      { name: "users/me/pairedDevices/s", deviceType: "SCALE", batteryLevel: 90 },
+    ],
+    nextPageToken: "",
+  };
+  assertEquals(mapPairedDevices(body).map((d) => d.battery_level), [30]);
+  const shape = describePairedDevices(body);
+  assertEquals(shape, "keys=[pairedDevices,nextPageToken] items=2 SMART_WATCH{name,deviceType,batteryLevel} SCALE{name,deviceType,batteryLevel}");
+  assertEquals(shape.includes("users/me"), false);
+  assertEquals(describePairedDevices({ devices: [] }), "keys=[devices] no pairedDevices list");
 });

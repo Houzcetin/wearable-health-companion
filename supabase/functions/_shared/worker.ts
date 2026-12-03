@@ -1,5 +1,5 @@
 import { addDays, localDate } from "./dates.ts";
-import { DEVICE_SCOPE, mapPairedDevices } from "./devices.ts";
+import { describePairedDevices, DEVICE_SCOPE, mapPairedDevices } from "./devices.ts";
 import { computeGame, HISTORY_DAYS } from "./game.ts";
 import { type DateRange, GoogleError } from "./google.ts";
 import { isDataType, mapDailyMetrics, type MetricsUpdate, READ_METHOD } from "./mapping.ts";
@@ -39,7 +39,11 @@ export function failure(error: unknown): { code: string; transient: boolean } {
 export async function runWorker(deps: WorkerDependencies): Promise<WorkerResult> {
   const { store } = deps;
   const clock = deps.clock ?? Date.now;
-  const deadline = clock() + (deps.timeBudgetMs ?? 38000);
+  const budget = deps.timeBudgetMs ?? 38000;
+  const deadline = clock() + budget;
+  // Jobs stop early so the per-user steps after them (devices, game) still get time.
+  // Without this a long backfill used the whole budget and those steps never ran.
+  const jobsDeadline = deadline - Math.min(8000, budget / 4);
   const limit = Math.min(200, deps.maxJobs ?? 200);
   const users = new Map<string, Promise<{ context: UserContext; reader: HealthReader }>>();
   const fetched = new Map<string, Promise<MetricsUpdate>>();
@@ -90,11 +94,19 @@ export async function runWorker(deps: WorkerDependencies): Promise<WorkerResult>
   // and it is skipped for connections made before the settings scope was requested.
   async function refreshDevices(userId: string): Promise<void> {
     const user = users.get(userId);
-    if (!user || !store.replaceDevices || clock() >= deadline) return;
+    if (!user || !store.replaceDevices) return;
+    if (clock() >= deadline) {
+      console.warn("paired devices skipped: out_of_time");
+      return;
+    }
     try {
       const { context, reader } = await user;
       if (!reader.pairedDevices || !context.scopes?.includes(DEVICE_SCOPE)) return;
-      await store.replaceDevices(userId, mapPairedDevices(await reader.pairedDevices()));
+      const body = await reader.pairedDevices();
+      const devices = mapPairedDevices(body);
+      // UNVERIFIED mapping: say what Google sent (shape only, no names) when nothing is kept.
+      if (!devices.length) console.warn(`paired devices none kept: ${describePairedDevices(body)}`);
+      await store.replaceDevices(userId, devices);
     } catch (error) {
       console.warn(`paired devices skipped: ${failure(error).code}`);
     }
@@ -104,7 +116,11 @@ export async function runWorker(deps: WorkerDependencies): Promise<WorkerResult>
   // Best effort like devices: a scoring error never fails sync jobs.
   async function refreshGame(userId: string): Promise<void> {
     const user = users.get(userId);
-    if (!user || !store.gameMetrics || !store.applyGame || clock() >= deadline) return;
+    if (!user || !store.gameMetrics || !store.applyGame) return;
+    if (clock() >= deadline) {
+      console.warn("game state skipped: out_of_time");
+      return;
+    }
     try {
       const { context } = await user;
       const now = clock();
@@ -133,7 +149,7 @@ export async function runWorker(deps: WorkerDependencies): Promise<WorkerResult>
   }
 
   try {
-    while (processed < limit && clock() < deadline) {
+    while (processed < limit && clock() < jobsDeadline) {
       const jobs = await store.claim(Math.min(25, limit - processed));
       if (!jobs.length) break;
       for (const job of jobs) outstanding.set(job.id, job);
@@ -146,7 +162,7 @@ export async function runWorker(deps: WorkerDependencies): Promise<WorkerResult>
         const ready: SyncJob[] = [];
         const metrics: MetricsUpdate = {};
         for (const job of group) {
-          if (clock() >= deadline) break;
+          if (clock() >= jobsDeadline) break;
           processed++;
           if (revoked.has(job.user_id)) {
             outstanding.delete(job.id);
@@ -180,9 +196,9 @@ export async function runWorker(deps: WorkerDependencies): Promise<WorkerResult>
             succeeded.add(ready[0].user_id);
           }
         }
-        if (clock() >= deadline) break;
+        if (clock() >= jobsDeadline) break;
       }
-      if (clock() >= deadline) break;
+      if (clock() >= jobsDeadline) break;
     }
   } finally {
     // A claimed batch can outlive the deadline. Never strand unstarted jobs in running.

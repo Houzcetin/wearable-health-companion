@@ -40,7 +40,8 @@ export function mapPairedDevices(body: unknown): PairedDevice[] {
     const name = text(device.name, 200);
     if (!name || seen.has(name)) continue;
     const type = text(device.deviceType, 40);
-    if (type !== "TRACKER") continue;
+    // Trackers (Fitbit Air, Charge) and watches (Pixel Watch, Sense); not scales or phones.
+    if (!type || !/TRACKER|WATCH/.test(type.toUpperCase())) continue;
     const level = device.batteryLevel;
     const status = device.batteryStatus;
     const synced = text(device.lastSyncTime, 64);
@@ -62,4 +63,21 @@ export function mapPairedDevices(body: unknown): PairedDevice[] {
     if (devices.length === MAX_DEVICES) break;
   }
   return devices;
+}
+
+/**
+ * The shape of a pairedDevices response for logs: top-level keys, then each item's
+ * deviceType and field names. No names, ids or values that identify a person.
+ */
+export function describePairedDevices(body: unknown): string {
+  const top = record(body);
+  const list = top.pairedDevices;
+  const keys = Object.keys(top).slice(0, 10).join(",");
+  if (!Array.isArray(list)) return `keys=[${keys}] no pairedDevices list`;
+  const items = list.slice(0, MAX_DEVICES).map((item) => {
+    const device = record(item);
+    const type = typeof device.deviceType === "string" ? device.deviceType.slice(0, 40) : typeof device.deviceType;
+    return `${type}{${Object.keys(device).slice(0, 15).join(",")}}`;
+  });
+  return `keys=[${keys}] items=${list.length} ${items.join(" ")}`;
 }
