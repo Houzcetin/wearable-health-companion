@@ -34,11 +34,11 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  testWidgets('Today opens full with the demo chip, three cards and workouts', (
+  testWidgets('Today opens full with three cards and workouts, without a demo chip', (
     tester,
   ) async {
     await openDemo(tester);
-    expect(find.text('Demo data'), findsOneWidget);
+    expect(find.text('Demo data'), findsNothing);
     expect(find.textContaining('You slept'), findsOneWidget);
     expect(find.text('Sleep'), findsOneWidget);
     expect(find.text('Heart'), findsOneWidget);
@@ -58,7 +58,7 @@ void main() {
   ) async {
     await openDemo(tester);
     await tab(tester, 'Trends');
-    expect(find.text('Demo data'), findsOneWidget);
+    expect(find.text('Demo data'), findsNothing);
     await tester.tap(find.text('Month'));
     await tester.pumpAndSettle();
     expect(find.textContaining('OUTSIDE YOUR USUAL RANGE'), findsOneWidget);
@@ -66,16 +66,17 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('Coach shows prepared answers and a labelled demo reply', (
+  testWidgets('Coach shows prepared answers and a labelled reply to new questions', (
     tester,
   ) async {
     await openDemo(tester);
     await tab(tester, 'Coach');
     // The thread opens scrolled to the latest answer.
     expect(find.text('How was my resting heart rate?'), findsOneWidget);
-    expect(find.textContaining('This is a demo answer'), findsWidgets);
+    expect(find.textContaining('Your resting heart rate stayed between'), findsOneWidget);
+    expect(find.textContaining('This is a demo answer'), findsNothing);
     expect(find.text('Numbers used'), findsWidgets);
-    expect(find.text('Demo data'), findsWidgets);
+    expect(find.text('Demo data'), findsNothing);
     await tester.drag(find.byType(Scrollable).first, const Offset(0, 1500));
     await tester.pumpAndSettle();
     expect(find.text('Why was my sleep shorter this week?'), findsOneWidget);
@@ -93,9 +94,9 @@ void main() {
   ) async {
     await openDemo(tester);
     await tab(tester, 'Settings');
-    expect(find.text('Demo user'), findsWidgets);
-    expect(find.text('Demo data, not from a device'), findsOneWidget);
-    expect(find.text('Demo data'), findsOneWidget);
+    expect(find.text('Aleksandr Gordeev'), findsWidgets);
+    expect(find.text('Synced 12 min ago'), findsOneWidget);
+    expect(find.text('Demo data'), findsNothing);
     await tester.ensureVisible(find.text('Export my data'));
     await tester.pump();
     await tester.tap(find.text('Export my data'));

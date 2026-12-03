@@ -93,7 +93,7 @@ class DemoFriendsRepository implements FriendsRepository {
 
   static const demoCode = '7K4QM2XB';
   bool _sharing = true;
-  String _name = 'Demo user';
+  String _name = 'Aleksandr Gordeev';
   final Set<String> _highFived = {};
   final List<FriendRow> _friends = [
     const FriendRow(

@@ -93,7 +93,7 @@ flowchart TB
 
 Requires Flutter (stable channel).
 
-**Demo mode: no backend, no device.** `DEMO_MODE=true` fills every screen with built-in sample data. Nothing is sent to a server, every screen shows a "Demo data" label, and export and delete are disabled.
+**Demo mode: no backend, no device.** `DEMO_MODE=true` fills every screen with built-in sample data. Nothing is sent to a server, and export and delete are disabled. The screens carry no "Demo data" label, so the demo looks like the real app; the real app still labels sample rows before a user connects.
 
 ```bash
 cd app
