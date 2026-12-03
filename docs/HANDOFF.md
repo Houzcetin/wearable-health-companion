@@ -36,7 +36,7 @@ No PR is open at this commit. Branches of merged PRs may still exist on the remo
 
 ### Planned but not started
 
-Everything in section 4 that is not in PR #23. The optional game layer (points, streaks, friends, challenges) is not built; its tables exist with RLS but no code uses them.
+Everything in section 4 that is not in PR #23. Play phase 1 (rings, points, streaks, Ozzie) is built; see ARCHITECTURE.md, section 7. Friends and challenges are not built; their tables exist with RLS but no code uses them.
 
 ## 2. Quick start
 
@@ -142,7 +142,7 @@ Priority order. Each item lists what, why, where, and when it is done.
 
 - **Records are open.** The orchestration notes say "kayıtlar açık". Confirm with the team what this covers before you act on it.
 - **The coach uses Sonnet as the default** (backlog a, done in PR #23).
-- **"Delete health data" does not delete derived game data.** Points, streaks and similar rows stay. The export is being extended so the user can see them (backlog c).
+- **"Delete health data" does not delete derived game data.** Points, streaks and the character stay. `daily_rings` is deleted, because its goals come from health data. The export is being extended so the user can see them (backlog c).
 - **The coach evaluation is run on the team member's own machine**, because it needs their Anthropic key.
 - **CI is in place** (PR #17). A PR is merged after CI is green and the review is done.
 - **Workflow:** each task goes on its own branch, then CI, then PR, then merge. Commit messages end with the Co-Authored-By line used in this repository.

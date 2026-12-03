@@ -1,6 +1,8 @@
 // deno-lint-ignore-file require-await
 // Queue doubles implement async interfaces without performing I/O.
+import { addDays } from "./dates.ts";
 import { DEVICE_SCOPE, type PairedDevice } from "./devices.ts";
+import { type GameMetrics, type GameState, HISTORY_DAYS } from "./game.ts";
 import { GoogleError } from "./google.ts";
 import type { MetricsUpdate } from "./mapping.ts";
 import { type QueueStore, type SyncJob, type UserContext } from "./queue.ts";
@@ -287,4 +289,61 @@ Deno.test("a paired-devices failure never fails or retries sync jobs", async () 
   assertEquals(store.jobs[0].status, "done");
   assertEquals(store.completedUsers, ["user-1"]);
   assertEquals(store.devices.length, 0);
+});
+
+class GameStore extends MemoryStore {
+  gameReads: { userId: string; from: string }[] = [];
+  games: { userId: string; state: GameState }[] = [];
+  failGame = false;
+  async gameMetrics(userId: string, from: string): Promise<GameMetrics[]> {
+    this.gameReads.push({ userId, from });
+    return [{
+      date: "2026-11-11",
+      sleep_minutes: 430,
+      steps: 9000,
+      active_zone_min: null,
+      bedtime: null,
+    }];
+  }
+  async applyGame(userId: string, state: GameState): Promise<void> {
+    if (this.failGame) throw new Error("database down");
+    this.games.push({ userId, state });
+  }
+}
+
+Deno.test("worker scores the game once per synced user, in the user's time zone", async () => {
+  const store = new GameStore([
+    job(1),
+    job(2, "daily-heart-rate-variability"),
+    job(3, "steps", "user-2"),
+  ]);
+  // 22:30 UTC is already the next day in Istanbul.
+  const now = Date.parse("2026-11-11T22:30:00Z");
+  await runWorker({ store, clock: () => now, healthForUser: () => Promise.resolve(reader) });
+  assertEquals(store.gameReads, [
+    { userId: "user-1", from: addDays("2026-11-12", -(HISTORY_DAYS - 1)) },
+    { userId: "user-2", from: addDays("2026-11-12", -(HISTORY_DAYS - 1)) },
+  ]);
+  assertEquals(store.games.length, 2);
+  const state = store.games[0].state;
+  assertEquals(state.rings.at(-1)!.date, "2026-11-12");
+  assertEquals(state.rings.find((ring) => ring.date === "2026-11-11")!.sleep_progress, 1);
+});
+
+Deno.test("a game-state failure never fails or retries sync jobs", async () => {
+  const store = new GameStore([job(1)]);
+  store.failGame = true;
+  const result = await runWorker({ store, healthForUser: () => Promise.resolve(reader) });
+  assertEquals(result.failed, 0);
+  assertEquals(store.jobs[0].status, "done");
+  assertEquals(store.completedUsers, ["user-1"]);
+});
+
+Deno.test("users whose jobs all failed are not scored", async () => {
+  const store = new GameStore([job(1)]);
+  await runWorker({
+    store,
+    healthForUser: () => Promise.reject(new GoogleError("google_http_500", true)),
+  });
+  assertEquals(store.gameReads, []);
 });

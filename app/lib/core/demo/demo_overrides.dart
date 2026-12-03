@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/misc.dart' show Override;
 
 import '../../data/device_repository.dart';
+import '../../data/game_repository.dart';
 import '../../data/providers.dart';
 import 'demo_mode.dart';
 import '../../features/workouts/data/workout_repository.dart';
@@ -23,6 +24,7 @@ List<Override> demoOverrides() {
     healthRepositoryProvider.overrideWithValue(DemoHealthRepository()),
     coachRepositoryProvider.overrideWithValue(DemoCoachRepository()),
     deviceRepositoryProvider.overrideWithValue(DemoDeviceRepository()),
+    gameRepositoryProvider.overrideWithValue(const DemoGameRepository()),
     motionHistorySourceProvider.overrideWithValue(history),
     workoutRepositoryProvider.overrideWith((ref) {
       final repository = InMemoryWorkoutRepository();

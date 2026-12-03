@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../data/providers.dart';
 import '../features/auth/auth_screens.dart';
 import '../features/coach/coach_screen.dart';
+import '../features/play/play_screen.dart';
 import '../features/settings/settings_screen.dart';
 import '../features/today/today_screen.dart';
 import '../features/trends/trends_screen.dart';
@@ -81,6 +82,7 @@ final routerProvider = Provider<GoRouter>((ref) {
               launchId: state.extra,
             ),
           )]),
+          _branch('/play', const PlayScreen()),
           StatefulShellBranch(routes: [GoRoute(
             path: '/coach',
             builder: (_, state) => CoachScreen(
@@ -110,8 +112,6 @@ class _Shell extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) => Scaffold(
     body: shell,
-    // Play (points, streaks, challenges) stays out of the bar until it has
-    // real content; an empty tab only costs a tap.
     bottomNavigationBar: DecoratedBox(
       decoration: BoxDecoration(
         border: Border(
@@ -139,6 +139,11 @@ class _Shell extends ConsumerWidget {
             icon: Icon(Icons.show_chart),
             selectedIcon: Icon(Icons.insights),
             label: 'Trends',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.emoji_events_outlined),
+            selectedIcon: Icon(Icons.emoji_events),
+            label: 'Play',
           ),
           NavigationDestination(
             icon: Icon(Icons.chat_bubble_outline),

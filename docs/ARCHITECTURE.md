@@ -23,7 +23,7 @@ We're building a better companion app for Google's $99 Fitbit Air (launched May 
 flowchart LR
   subgraph Phone["Flutter app (iOS / Android)"]
     direction TB
-    UI["features: today · trends · coach · settings · workouts<br/>(auth, play placeholder)"]
+    UI["features: today · trends · play · coach · settings · workouts<br/>(auth)"]
     Data["data layer: auth, profile, health, coach repositories<br/>(Riverpod providers)"]
     WK["workouts: detector · prompts · history review"]
     Q[("SharedPreferences<br/>pending workout queue")]
@@ -39,7 +39,7 @@ flowchart LR
   end
   subgraph SB["Supabase (Frankfurt)"]
     direction TB
-    PG[("Postgres + RLS<br/>18 tables")]
+    PG[("Postgres + RLS<br/>19 tables")]
     V[("Vault<br/>refresh tokens, cron secrets")]
     CR["pg_cron + pg_net<br/>scheduled-sync, every 15 min"]
     EF["Edge Functions (Deno)<br/>health-oauth-start · health-oauth-callback<br/>health-webhook · sync-worker<br/>coach · export-data · delete-account"]
@@ -195,7 +195,7 @@ flowchart LR
 
 ## 4. Data model (Postgres)
 
-RLS is enabled on **all 18 tables**. Clients can read their own rows; the service role writes health data. Every `SECURITY DEFINER` function sets `search_path = ''`.
+RLS is enabled on **all 19 tables**. Clients can read their own rows; the service role writes health data. Every `SECURITY DEFINER` function sets `search_path = ''`.
 
 | Table | Purpose and key columns | Written by |
 |---|---|---|
@@ -208,7 +208,9 @@ RLS is enabled on **all 18 tables**. Clients can read their own rows; the servic
 | `coach_messages` | thread_id, role, content, `facts_json` (tool results), created_at | service role |
 | `weekly_insights`, `summary_feedback` | prepared but not used by the app yet | – |
 | `workouts` | id (client UUID), user_id, type (walk/run/bike), source (auto/manual), started_at, ended_at, steps, distance_m, calories, weight_kg; checks bound a workout to 24 h | user inserts (RLS requires health consent), deletes own |
-| `characters`, `point_events`, `streaks`, `tasks`, `friendships`, `friend_invites`, `challenges`, `challenge_members`, `team_streaks` | game-layer schema (see 7). Present with RLS, **no app or scoring code uses them yet** | – |
+| `daily_rings` | (user_id, date) PK; progress of the Sleep, Move and Wind-down rings (0–1), the goals they were measured against, points (0–100) | service role (`apply_game_state`) |
+| `characters`, `point_events`, `streaks` | Ozzie (name, level, xp, mood), the points ledger and the streaks; see 7 | service role (`apply_game_state`) |
+| `tasks`, `friendships`, `friend_invites`, `challenges`, `challenge_members`, `team_streaks` | game-layer schema for friends and challenges (phase 2 and later). Present with RLS, no app code uses them yet | – |
 
 Friends could later read each other's data only through the `get_friend_board()` security-definer RPC, which returns public game fields only.
 
@@ -239,9 +241,21 @@ wearable-health-companion/
 
 Development runs against a hosted Supabase dev project, because webhooks need a public HTTPS endpoint. Local Supabase covers schema and unit work.
 
-## 7. Not built (planned in the first draft)
+## 7. Play: rings, points, streaks and Ozzie
 
-The original plan included a game layer: character and mood, deterministic points, streaks, tasks, friends, challenges and push notifications. The tables exist, but there is no scoring engine, no Edge Function and no UI beyond the Play placeholder. They stay out of the required MVP (see PLAN.md, "Optional, only after every required flow works"). If built, the principles stay: points computed server-side from `daily_metrics`, never by the model; friends see public game fields only and sharing is opt-in with its own consent event.
+Optional, outside the required MVP (see PLAN.md). Phase 1 is built; friends, challenges and push notifications are later phases.
+
+- **Scoring runs on the server.** After each sync, `sync-worker` reads the user's real (not demo) `daily_metrics` for the last 121 days and calls `computeGame` in `supabase/functions/_shared/game.ts`, a pure, tested function. `apply_game_state` stores the result in one transaction. A scoring error never fails sync jobs.
+- **Three rings a day, measured against the user's own usual** (the median of the previous 28 days, as on Today; defaults until there are 7 days):
+  - Sleep (30 points): last night's sleep against a goal of 7 hours, or the usual if longer, capped at 8 hours.
+  - Move (30 points): steps against the usual plus 5 percent (4,000 to 12,000), or 22 active-zone minutes.
+  - Wind-down (20 points): the bedtime that starts the next night, at most 30 minutes after the usual bedtime, fading to zero over the next hour.
+  - All three closed adds 20, so a day is worth 100 points at most.
+- **Points** for the last 35 days are rewritten on every run; older points stay, and XP is their sum. Level n starts at 25 × n × (n − 1) XP (`game_level` in SQL, `levelForXp` in the app).
+- **Streaks:** `any_goal` (at least one ring), `step_goal` (Move) and `sleep_window` (Wind-down). An unfinished today never breaks a streak, and one missed day every 7 days is forgiven.
+- **Ozzie's mood** (sleepy, proud, energized, sluggish or content) comes from last night and the last two days. Ozzie, the companion, is named for our teammate Oğuz. The app draws him in code (`app/lib/features/play/ozzie/`) and holds him still with Reduce Motion.
+- "Delete health data" also deletes `daily_rings`, because its goals come from health data. Points, streaks and the character stay (section 5 of HANDOFF.md).
+- Principles for later phases: friends see public game fields only (`get_friend_board()`), and sharing is opt-in with its own consent event.
 
 ## 8. Risks
 - Testing-mode refresh tokens expire after about 7 days (section 1). Publish the consent screen or have testers reconnect weekly.

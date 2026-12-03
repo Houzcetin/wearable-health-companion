@@ -1,5 +1,6 @@
 import type { SupabaseClient } from "npm:@supabase/supabase-js@2";
 import type { PairedDevice } from "./devices.ts";
+import type { GameMetrics, GameState } from "./game.ts";
 import type { MetricsUpdate } from "./mapping.ts";
 
 export interface SyncJob {
@@ -30,6 +31,10 @@ export interface QueueStore {
   rotateToken(userId: string, context: UserContext, token: string, scopes: string[]): Promise<void>;
   /** Replaces the user's paired-device rows. */
   replaceDevices?(userId: string, devices: PairedDevice[]): Promise<void>;
+  /** Real (not demo) daily metrics from [from] on, oldest first, for the game layer. */
+  gameMetrics?(userId: string, from: string): Promise<GameMetrics[]>;
+  /** Stores rings, points, streaks and Ozzie's mood in one transaction. */
+  applyGame?(userId: string, state: GameState): Promise<void>;
 }
 
 export class QueueError extends Error {
@@ -190,6 +195,26 @@ export function createQueueStore(client: SupabaseClient, userId?: string): Queue
       const { error } = await client.from("paired_devices").insert(
         devices.map((device) => ({ ...device, user_id: userId, updated_at: now })),
       );
+      check(error);
+    },
+    async gameMetrics(userId, from) {
+      const { data, error } = await client.from("daily_metrics")
+        .select("date,sleep_minutes,steps,active_zone_min,bedtime")
+        .eq("user_id", userId).eq("is_demo", false).gte("date", from).order("date")
+        .limit(400);
+      check(error);
+      return (data ?? []) as GameMetrics[];
+    },
+    async applyGame(userId, state) {
+      const { error } = await client.rpc("apply_game_state", {
+        p_user_id: userId,
+        p_from: state.from,
+        p_rings: state.rings,
+        p_events: state.events,
+        p_streaks: state.streaks,
+        p_mood: state.mood,
+        p_mood_reason: state.mood_reason,
+      });
       check(error);
     },
   };

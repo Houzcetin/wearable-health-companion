@@ -35,7 +35,20 @@ export async function handler(req: Request, deps: Dependencies = {}): Promise<Re
         if (page.length < 1000) return all;
       }
     };
-    const [user, profile, connection, consent, metrics, messages, workouts, devices] = await Promise
+    const [
+      user,
+      profile,
+      connection,
+      consent,
+      metrics,
+      messages,
+      workouts,
+      devices,
+      character,
+      rings,
+      points,
+      streaks,
+    ] = await Promise
       .all([
         db.auth.admin.getUserById(userId),
         db.from("profiles").select("*").eq("user_id", userId).maybeSingle(),
@@ -46,10 +59,15 @@ export async function handler(req: Request, deps: Dependencies = {}): Promise<Re
         rows("coach_messages", "id"),
         rows("workouts", "started_at", "id"),
         rows("paired_devices", "device_name"),
+        db.from("characters").select("*").eq("user_id", userId).maybeSingle(),
+        rows("daily_rings", "date"),
+        rows("point_events", "date", "id"),
+        rows("streaks", "kind"),
       ]);
     check(user.error);
     check(profile.error);
     check(connection.error);
+    check(character.error);
     if (!user.data.user) throw new HttpError(401, "unauthorized");
     const health = connection.data;
     return jsonResponse({
@@ -69,6 +87,10 @@ export async function handler(req: Request, deps: Dependencies = {}): Promise<Re
       coach_messages: messages,
       workouts,
       paired_devices: devices,
+      character: character.data,
+      daily_rings: rings,
+      point_events: points,
+      streaks,
     });
   } catch (error) {
     return errorResponse(error);
