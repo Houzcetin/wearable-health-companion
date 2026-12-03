@@ -57,7 +57,7 @@ class FakeProfileRepository implements ProfileRepository {
       userId: userId,
       timezone: 'Europe/Istanbul',
       healthConsentAt: consented ? DateTime(2026, 11, 1) : null,
-      coachConsentAt: coachConsented ? DateTime(2026, 11, 1) : null,
+      coachConsentAt: coachConsented ? coachConsentSince : null,
     );
   }
 

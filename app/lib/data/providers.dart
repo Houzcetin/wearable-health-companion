@@ -133,7 +133,7 @@ class CoachThreadNotifier extends AsyncNotifier<CoachThread> {
       return const CoachThread();
     }
     final profile = await ref.watch(profileProvider.future);
-    if (profile?.coachConsentAt == null) return const CoachThread();
+    if (profile?.hasCoachConsent != true) return const CoachThread();
     final messages = await ref.watch(coachRepositoryProvider).latestThread(userId);
     return CoachThread(
       messages: messages,

@@ -68,7 +68,7 @@ class _CoachScreenState extends ConsumerState<CoachScreen> {
       if (!mounted) return;
       ref.invalidate(profileProvider);
       final profile = await ref.read(profileProvider.future);
-      if (profile?.coachConsentAt == null) {
+      if (profile?.hasCoachConsent != true) {
         throw const UserFacingException('Consent has not been saved yet. Please try again.');
       }
       if (mounted) ref.invalidate(coachThreadProvider);
@@ -117,7 +117,7 @@ class _CoachScreenState extends ConsumerState<CoachScreen> {
           TextButton.icon(
             icon: const Icon(Icons.add, size: 18),
             onPressed: thread.isLoading || thread.value?.sending == true ||
-                profile.value?.coachConsentAt == null
+                profile.value?.hasCoachConsent != true
                 ? null : () {
                   ref.read(coachThreadProvider.notifier).newChat();
                   _input.clear();
@@ -137,7 +137,7 @@ class _CoachScreenState extends ConsumerState<CoachScreen> {
                 ref.invalidate(profileProvider);
               }),
               data: (value) {
-                if (value?.coachConsentAt == null ||
+                if (value?.hasCoachConsent != true ||
                     thread.value?.error?.code == 'consent_required') {
                   return SingleChildScrollView(
                     padding: AppSpace.page,

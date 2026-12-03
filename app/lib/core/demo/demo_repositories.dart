@@ -45,7 +45,7 @@ class DemoProfileRepository implements ProfileRepository {
     timezone: 'UTC',
     displayName: 'Demo user',
     healthConsentAt: DateTime(2026, 1, 1),
-    coachConsentAt: DateTime(2026, 1, 1),
+    coachConsentAt: coachConsentSince,
   );
 
   @override

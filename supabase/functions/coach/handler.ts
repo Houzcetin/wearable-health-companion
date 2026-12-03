@@ -19,6 +19,7 @@ import {
   preflightOrMethod,
   requireUserId,
 } from "../_shared/supabase.ts";
+import { coachModel } from "./provider.ts";
 import type { ContentBlock, CreateMessage, Message } from "./types.ts";
 
 interface Dependencies {
@@ -61,7 +62,13 @@ export async function handler(req: Request, deps: Dependencies): Promise<Respons
     const profile = await db.from("profiles").select("timezone,coach_consent_at")
       .eq("user_id", userId).maybeSingle();
     check(profile.error);
-    if (!profile.data?.coach_consent_at) throw new HttpError(403, "coach_consent_required");
+    // Consent given before the current model provider was announced (COACH_CONSENT_SINCE)
+    // no longer counts: the user must read the new disclosure and agree again.
+    const consentAt = Date.parse(profile.data?.coach_consent_at ?? "");
+    const consentSince = Date.parse(env("COACH_CONSENT_SINCE") ?? "");
+    if (Number.isNaN(consentAt) || (!Number.isNaN(consentSince) && consentAt < consentSince)) {
+      throw new HttpError(403, "coach_consent_required");
+    }
     const history = await db.from("coach_messages").select("role,content")
       .eq("user_id", userId).eq("thread_id", threadId)
       .order("created_at", { ascending: false }).order("id", { ascending: false }).limit(6);
@@ -70,7 +77,7 @@ export async function handler(req: Request, deps: Dependencies): Promise<Respons
       .eq("user_id", userId).eq("is_demo", true).limit(1);
     check(demo.error);
     let isDemo = (demo.data?.length ?? 0) > 0;
-    const timeZone = profile.data.timezone ?? "UTC";
+    const timeZone = profile.data?.timezone ?? "UTC";
     const today = localDate((deps.now ?? Date.now)(), timeZone);
     let messages: Message[] = [
       { role: "user", content: `Today: ${today}. Time zone: ${timeZone}. Demo data: ${isDemo}.` },
@@ -127,7 +134,7 @@ export async function handler(req: Request, deps: Dependencies): Promise<Respons
       let response;
       try {
         response = await deps.createMessage({
-          model: env("COACH_MODEL") || "claude-sonnet-5-5",
+          model: coachModel(env),
           max_tokens: 1500,
           betas: ["server-side-fallback-2026-07-01"],
           fallbacks: "default",

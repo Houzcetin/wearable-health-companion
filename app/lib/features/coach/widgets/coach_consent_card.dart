@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
 
 const coachDisclosure =
-    'The coach uses Claude, an AI model from Anthropic. '
-    'When you ask a question, your question and your daily summaries '
-    '(sleep, heart rate and activity) are sent to Anthropic to write the answer. '
+    'The coach uses Gemini, an AI model from Google, on its free tier. '
+    'To answer, your question and the daily summaries it needs '
+    '(sleep, heart rate and activity) are sent to Google. '
+    'Google may use them to improve its products, and people at Google may read them. '
     'Raw readings are not sent. '
+    'Do not include anything you want to keep private in your questions. '
     'Answers describe patterns and are not medical advice. '
     'You can delete your coach history any time by deleting your health data in Settings.';
 

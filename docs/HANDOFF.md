@@ -72,7 +72,7 @@ Without `.env.json` the app runs as an offline shell. Consoles, project IDs and 
 | Workout tests on Chrome | `cd app && CHROME_EXECUTABLE=<chrome> flutter test --platform chrome test/workout_widgets_test.dart test/auto_workout_detector_test.dart` | Same command as CI. |
 | Static analysis | `cd app && flutter analyze --no-fatal-infos` | No errors or warnings expected; infos about SDK deprecations remain. |
 | Edge Functions (Deno) | `deno test --config supabase/functions/deno.json supabase/functions`, and the `_shared` command in `supabase/functions/README.md` | About 94 `Deno.test` calls on `main` (a grep count; parameterised cases add more). Deno was not available in the authoring workspace; CI runs it. Type checks: see the same README. |
-| Coach evaluation | see COACH_EVAL.md, "How to run it again" | Makes real Claude API calls and needs `ANTHROPIC_API_KEY`. Run it on your own machine. |
+| Coach evaluation | see COACH_EVAL.md, "How to run it again" | Makes real model calls. With `COACH_PROVIDER=openai` it uses Gemini and needs `COACH_OPENAI_API_KEY`; otherwise Claude and `ANTHROPIC_API_KEY`. Run it on your own machine. |
 | iPhone | [IPHONE_TEST_CHECKLIST.md](IPHONE_TEST_CHECKLIST.md) | Needs a Mac, Xcode and CocoaPods. Build, sign-in and install are verified; `RunnerTests` (⌘U) and the background items are not. |
 
 CI (`.github/workflows/ci.yml`) runs the Flutter analysis and tests, the Chrome workout tests and the Deno tests on every pull request and push to `main`. It uses no secrets.
@@ -94,7 +94,7 @@ supabase/
   migrations/                 SQL, applied in filename order (section 4g)
   functions/                  Edge Functions, each with a handler and tests
     _shared/                  common code: Google, webhook signature, queue, worker, coach tools, fixtures
-    coach/                    coach handler, Anthropic client, eval runner (coach/eval/)
+    coach/                    coach handler, Anthropic and OpenAI-compatible (Gemini) clients, eval runner (coach/eval/)
     sync-worker/ health-webhook/ health-oauth-start/ health-oauth-callback/
     export-data/ delete-account/
   config.toml                 auth and function settings (verify_jwt is off; each handler checks its own caller)
