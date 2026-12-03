@@ -1,6 +1,11 @@
 import 'package:flutter_timezone/flutter_timezone.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+/// When the coach moved to its current model provider (Gemini). Coach consent
+/// given before this does not count: people must read the new disclosure and
+/// agree again. The server checks the same date (COACH_CONSENT_SINCE).
+final coachConsentSince = DateTime.utc(2026, 12, 3);
+
 class Profile {
   const Profile({
     required this.userId,
@@ -24,6 +29,10 @@ class Profile {
   final String timezone;
   final String? displayName;
   final DateTime? healthConsentAt, coachConsentAt;
+
+  /// Coach consent that covers the current provider.
+  bool get hasCoachConsent =>
+      coachConsentAt != null && !coachConsentAt!.isBefore(coachConsentSince);
   bool get hasHealthConsent => healthConsentAt != null;
 }
 

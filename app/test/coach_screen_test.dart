@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:wearable_companion/data/coach_repository.dart';
+import 'package:wearable_companion/data/profile_repository.dart';
 import 'package:wearable_companion/features/coach/coach_screen.dart';
 
 import 'support/fake_repositories.dart';
@@ -16,12 +17,13 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  testWidgets('consent explains Anthropic and grants before loading history', (tester) async {
+  testWidgets('consent explains Gemini and Google data use and grants before loading history', (tester) async {
     final profile = FakeProfileRepository(coachConsented: false);
     final coach = FakeCoachRepository();
     await startStage5(tester, screen: const CoachScreen(), profile: profile, coach: coach);
     expect(find.text('Your coach consent'), findsOneWidget);
-    expect(find.textContaining('Claude, an AI model from Anthropic'), findsOneWidget);
+    expect(find.textContaining('Gemini, an AI model from Google'), findsOneWidget);
+    expect(find.textContaining('people at Google may read them'), findsOneWidget);
     expect(find.textContaining('Raw readings are not sent.'), findsOneWidget);
     expect(find.textContaining('deleting your health data in Settings'), findsOneWidget);
     expect(coach.historyFetches, 0);
@@ -247,5 +249,14 @@ void main() {
     await tester.tap(find.text('Retry'));
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('coach-input')), findsOneWidget);
+  });
+
+  test('coach consent from before the Gemini switch must be given again', () {
+    Profile profile(DateTime? at) =>
+        Profile(userId: 'u', timezone: 'UTC', coachConsentAt: at);
+    expect(profile(null).hasCoachConsent, isFalse);
+    expect(profile(DateTime.utc(2026, 11, 12)).hasCoachConsent, isFalse);
+    expect(profile(coachConsentSince).hasCoachConsent, isTrue);
+    expect(profile(DateTime.utc(2026, 12, 4)).hasCoachConsent, isTrue);
   });
 }

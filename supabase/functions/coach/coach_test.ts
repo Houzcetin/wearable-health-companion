@@ -465,3 +465,79 @@ Deno.test("coach rejects bad input and sanitizes model failures", async () => {
     });
   }
 });
+
+Deno.test("consent given before COACH_CONSENT_SINCE must be given again", async () => {
+  const createMessage = () => Promise.resolve(done);
+  const since = (value: string) => (name: string) =>
+    name === "COACH_CONSENT_SINCE" ? value : undefined;
+  const old = await handler(request(), {
+    ...database(),
+    userId: resolver,
+    createMessage,
+    env: since("2026-12-03T00:00:00Z"),
+  });
+  assertEquals(old.status, 403);
+  assertEquals(await old.json(), { error: "coach_consent_required" });
+  const fresh = await handler(request(), {
+    ...database(),
+    userId: resolver,
+    createMessage,
+    env: since("2026-10-01T00:00:00Z"),
+  });
+  assertEquals(fresh.status, 200);
+});
+
+Deno.test("coach answers through the OpenAI-compatible adapter with tools and facts", async () => {
+  const { createOpenAIMessage } = await import("./openai_compat.ts");
+  const bodies: Record<string, unknown>[] = [];
+  const replies = [
+    {
+      choices: [{
+        finish_reason: "tool_calls",
+        message: {
+          content: null,
+          tool_calls: [{
+            id: "call-1",
+            type: "function",
+            function: {
+              name: "get_daily_metrics",
+              arguments: '{"start_date":"2026-11-11","end_date":"2026-11-12"}',
+            },
+          }],
+        },
+      }],
+    },
+    {
+      choices: [{
+        finish_reason: "stop",
+        message: { content: "This is demo data. On November 12 you slept 7 hours." },
+      }],
+    },
+  ];
+  const fetcher = ((_url: string, init?: RequestInit) => {
+    bodies.push(JSON.parse(String(init?.body)));
+    return Promise.resolve(Response.json(replies[bodies.length - 1]));
+  }) as typeof fetch;
+  const env = (name: string) =>
+    ({ COACH_PROVIDER: "openai", COACH_OPENAI_API_KEY: "test-key" } as Record<string, string>)[
+      name
+    ];
+  const db = database();
+  const response = await handler(request(), {
+    ...db,
+    userId: resolver,
+    createMessage: createOpenAIMessage(env, fetcher),
+    env,
+  });
+  assertEquals(response.status, 200);
+  const body = await response.json();
+  assertEquals(body.answer, "This is demo data. On November 12 you slept 7 hours.");
+  assertEquals(body.facts.tools[0].name, "get_daily_metrics");
+  assertEquals(body.isDemo, true);
+  assertEquals(bodies.length, 2);
+  assertEquals(bodies[0].model, "gemini-3.5-flash-lite");
+  const second = bodies[1].messages as Record<string, unknown>[];
+  assertEquals(second.at(-1)?.role, "tool");
+  assertEquals(second.at(-1)?.tool_call_id, "call-1");
+  assertEquals(db.reservations.length, 1);
+});

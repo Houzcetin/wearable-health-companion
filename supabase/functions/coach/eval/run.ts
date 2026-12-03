@@ -1,5 +1,7 @@
 // Manual entry point only. Importing helpers in tests never starts an evaluation.
 import { handler } from "../handler.ts";
+import { createOpenAIMessage } from "../openai_compat.ts";
+import { coachModel, coachProvider } from "../provider.ts";
 import type { CreateMessage } from "../types.ts";
 import { CHECK_NAMES, type CheckResult, runChecks, type ToolFact } from "./checks.ts";
 import { fixtureDatabase } from "./fake_db.ts";
@@ -234,9 +236,14 @@ const main = async () => {
     );
     return;
   }
-  if (!Deno.env.get("ANTHROPIC_API_KEY")) throw new Error("ANTHROPIC_API_KEY is required");
-  const model = Deno.env.get("COACH_MODEL") || "claude-sonnet-5-5";
-  const { createMessage } = await import("../anthropic.ts");
+  const env = (name: string) => Deno.env.get(name);
+  const provider = coachProvider(env);
+  const keyName = provider === "openai" ? "COACH_OPENAI_API_KEY" : "ANTHROPIC_API_KEY";
+  if (!env(keyName)) throw new Error(`${keyName} is required`);
+  const model = coachModel(env);
+  const createMessage = provider === "openai"
+    ? createOpenAIMessage(env)
+    : (await import("../anthropic.ts")).createMessage;
   const results: EvalResults = {
     label: options.label,
     timestamp: new Date().toISOString(),

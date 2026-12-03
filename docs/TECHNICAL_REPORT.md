@@ -28,7 +28,7 @@ The app reads sleep, heart rate and activity for a Fitbit Air through the offici
 
 ## 3. Architecture summary
 
-A Flutter app (Riverpod, go_router, supabase_flutter) talks to Supabase: Postgres with row-level security, Vault for secrets, pg_cron and pg_net for scheduled sync, and seven Edge Functions (Deno). Google Health supplies data through OAuth and webhooks; Anthropic powers the coach. On iPhone a small Swift layer wraps CoreMotion and a background refresh task. Diagrams of the system, sync, coach, workout detection, backfill and export/delete are in [ARCHITECTURE.md](ARCHITECTURE.md).
+A Flutter app (Riverpod, go_router, supabase_flutter) talks to Supabase: Postgres with row-level security, Vault for secrets, pg_cron and pg_net for scheduled sync, and seven Edge Functions (Deno). Google Health supplies data through OAuth and webhooks; The coach calls Gemini (free tier) through an OpenAI-compatible adapter, with Anthropic still selectable by configuration (SETUP.md, "Coach provider"). On iPhone a small Swift layer wraps CoreMotion and a background refresh task. Diagrams of the system, sync, coach, workout detection, backfill and export/delete are in [ARCHITECTURE.md](ARCHITECTURE.md).
 
 Key decisions:
 

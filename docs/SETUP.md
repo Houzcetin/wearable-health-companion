@@ -11,6 +11,17 @@ tokens, so configure the provider spend limit too. The eval runs on your own com
 key only at the prompt in [Re-measure with Sonnet](COACH_EVAL.md#re-measure-with-sonnet), never in
 a file or this environment.
 
+## Coach provider: Gemini free tier (since 2026-12-03)
+
+The coach Edge Function picks its model API from secrets, so no code change is needed to switch.
+
+- `COACH_PROVIDER=openai` uses any OpenAI-compatible endpoint (`supabase/functions/coach/openai_compat.ts`). The default endpoint is Gemini's (`https://generativelanguage.googleapis.com/v1beta/openai`) and the default model `gemini-3.5-flash-lite`. Unset, the coach uses Anthropic as before.
+- `COACH_OPENAI_API_KEY`: a key from https://aistudio.google.com/apikey. Enter it yourself as an Edge Function secret; never commit it.
+- Optional: `COACH_MODEL`, and `COACH_OPENAI_BASE_URL` for Groq or a local Ollama (`http://<host>/v1`).
+- `COACH_CONSENT_SINCE=2026-12-03T00:00:00Z`: coach consent given earlier (it named Anthropic) no longer counts, so everyone sees the new disclosure once. Keep it equal to `coachConsentSince` in `app/lib/data/profile_repository.dart`.
+
+Privacy trade-off, agreed by the team: on Gemini's free tier Google may use prompts and answers to improve its products, and people at Google may read them. Every coach question sends the user's daily summaries, so the consent text says this plainly. Gemini's free tier must not be offered to users in the EEA, Switzerland or the UK; use the paid tier or another provider there. Free-tier quota errors show as "coach busy".
+
 ## Projects (created 2026-11-11)
 
 | Service | Value |
