@@ -70,9 +70,36 @@ Deno.test("responses map to text, tool use and stop reasons", () => {
   assertEquals(tools, {
     stop_reason: "tool_use",
     content: [
-      { type: "tool_use", id: "c1", name: "compare_periods", input: { metric: "steps" } },
-      { type: "tool_use", id: "call_1", name: "get_daily_metrics", input: { start_date: "x" } },
-      { type: "tool_use", id: "c3", name: "get_daily_metrics", input: {} },
+      {
+        type: "tool_use",
+        id: "c1",
+        name: "compare_periods",
+        input: { metric: "steps" },
+        openai_call: {
+          id: "c1",
+          function: { name: "compare_periods", arguments: '{"metric":"steps"}' },
+        },
+      },
+      {
+        type: "tool_use",
+        id: "call_1",
+        name: "get_daily_metrics",
+        input: { start_date: "x" },
+        openai_call: {
+          id: "call_1",
+          function: { name: "get_daily_metrics", arguments: { start_date: "x" } },
+        },
+      },
+      {
+        type: "tool_use",
+        id: "c3",
+        name: "get_daily_metrics",
+        input: {},
+        openai_call: {
+          id: "c3",
+          function: { name: "get_daily_metrics", arguments: "not json" },
+        },
+      },
     ],
   });
   assertEquals(
@@ -148,4 +175,23 @@ Deno.test("the provider switch defaults to Anthropic and picks matching models",
     "qwen2.5:7b",
   );
   assert(new HttpError(429, "coach_busy").status === 429);
+});
+
+Deno.test("tool calls go back exactly as received, keeping Gemini thought signatures", () => {
+  const call = {
+    id: "g1",
+    type: "function",
+    function: { name: "get_daily_metrics", arguments: '{"end_date":"b","start_date":"a"}' },
+    extra_content: { google: { thought_signature: "opaque-signature" } },
+  };
+  const reply = fromChatCompletion({
+    choices: [{ finish_reason: "tool_calls", message: { content: null, tool_calls: [call] } }],
+  });
+  const chat = toChatMessages("SYSTEM", [
+    { role: "user", content: "Q" },
+    { role: "assistant", content: reply.content },
+    { role: "user", content: [{ type: "tool_result", tool_use_id: "g1", content: "{}" }] },
+  ]);
+  assertEquals(chat[2], { role: "assistant", content: null, tool_calls: [call] });
+  assertEquals(chat[3], { role: "tool", tool_call_id: "g1", content: "{}" });
 });

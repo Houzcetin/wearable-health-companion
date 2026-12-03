@@ -39,11 +39,17 @@ export function toChatMessages(system: string, messages: Message[]): ChatMessage
     if (message.role === "assistant") {
       const calls: ToolCall[] = message.content
         .filter((block) => block.type === "tool_use")
-        .map((block) => ({
-          id: String(block.id),
-          type: "function",
-          function: { name: String(block.name), arguments: JSON.stringify(block.input ?? {}) },
-        }));
+        .map((block) => {
+          // Echo the provider's call exactly as received. Gemini 3 attaches a
+          // thought signature to it and rejects the next request without it.
+          const raw = record(block.openai_call);
+          if (Object.keys(raw).length) return { ...raw, type: "function" } as unknown as ToolCall;
+          return {
+            id: String(block.id),
+            type: "function",
+            function: { name: String(block.name), arguments: JSON.stringify(block.input ?? {}) },
+          };
+        });
       const content = text(message.content);
       out.push({
         role: "assistant",
@@ -99,11 +105,14 @@ export function fromChatCompletion(body: unknown): ModelMessage {
     const call = record(raw);
     const fn = record(call.function);
     if (typeof fn.name !== "string" || !fn.name) return;
+    const id = typeof call.id === "string" && call.id ? call.id : `call_${index}`;
     content.push({
       type: "tool_use",
-      id: typeof call.id === "string" && call.id ? call.id : `call_${index}`,
+      id,
       name: fn.name,
       input: parseArguments(fn.arguments),
+      // Kept opaque and sent back verbatim (thought signatures and other provider fields).
+      openai_call: { ...call, id },
     });
   });
   if (!Object.keys(choice).length) throw new HttpError(502, "coach_unavailable");
