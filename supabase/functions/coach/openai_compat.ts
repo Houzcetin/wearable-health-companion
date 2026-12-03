@@ -75,6 +75,17 @@ export function toChatMessages(system: string, messages: Message[]): ChatMessage
   return out;
 }
 
+/**
+ * The first model call of a question must read data with a tool, so the model
+ * cannot answer with numbers it did not look up. Once tool results are in the
+ * conversation, the model may answer.
+ */
+export function mustUseTool(messages: Message[]): boolean {
+  const last = messages.at(-1);
+  return !(last && Array.isArray(last.content) &&
+    last.content.some((block) => block.type === "tool_result"));
+}
+
 export function toChatTools(tools: CreateMessageParams["tools"]) {
   return tools.map((tool) => ({
     type: "function" as const,
@@ -147,7 +158,7 @@ export function createOpenAIMessage(
           temperature: 0.2,
           messages: toChatMessages(params.system, params.messages),
           tools: toChatTools(params.tools),
-          tool_choice: "auto",
+          tool_choice: mustUseTool(params.messages) ? "required" : "auto",
         }),
         signal: AbortSignal.timeout(TIMEOUT_MS),
       });

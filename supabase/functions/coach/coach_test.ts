@@ -93,6 +93,11 @@ const done: ModelMessage = {
   stop_reason: "end_turn",
   content: [{ type: "text", text: "This is demo data. On November 12 you slept 7 hours." }],
 };
+// An answer without numbers: allowed without a tool call.
+const plain: ModelMessage = {
+  stop_reason: "end_turn",
+  content: [{ type: "text", text: "This is demo data. Ask me about your sleep or steps." }],
+};
 const useTool: ModelMessage = {
   stop_reason: "tool_use",
   content: [
@@ -112,7 +117,7 @@ Deno.test("coach requires a session, consent and available daily allowance befor
   let calls = 0;
   const createMessage = () => {
     calls++;
-    return Promise.resolve(done);
+    return Promise.resolve(plain);
   };
   assertEquals(
     (await handler(request(), {
@@ -285,7 +290,7 @@ Deno.test("coach handles refusal, empty answers, exhaustion, pause_turn and max_
         return Promise.resolve(
           calls === 1
             ? { stop_reason: "pause_turn", content: [{ type: "thinking", signature: "keep" }] }
-            : { ...done, stop_reason: "max_tokens" },
+            : { ...plain, stop_reason: "max_tokens" },
         );
       },
     })).status,
@@ -346,7 +351,7 @@ Deno.test("coach clamps per-user limits, validates configuration and retains mod
     createMessage: (params) => {
       assertEquals(params.model, "custom-model");
       assertEquals(params.max_tokens, 1500);
-      return Promise.resolve(done);
+      return Promise.resolve(plain);
     },
   });
   assertEquals(response.status, 200);
@@ -384,7 +389,7 @@ for (const scope of ["user", "global"]) {
             : undefined,
         createMessage: () => {
           calls++;
-          return Promise.resolve(done);
+          return Promise.resolve(plain);
         },
       })));
     const denied = scope === "user" ? 429 : 503;
@@ -467,7 +472,7 @@ Deno.test("coach rejects bad input and sanitizes model failures", async () => {
 });
 
 Deno.test("consent given before COACH_CONSENT_SINCE must be given again", async () => {
-  const createMessage = () => Promise.resolve(done);
+  const createMessage = () => Promise.resolve(plain);
   const since = (value: string) => (name: string) =>
     name === "COACH_CONSENT_SINCE" ? value : undefined;
   const old = await handler(request(), {
@@ -540,4 +545,22 @@ Deno.test("coach answers through the OpenAI-compatible adapter with tools and fa
   assertEquals(second.at(-1)?.role, "tool");
   assertEquals(second.at(-1)?.tool_call_id, "call-1");
   assertEquals(db.reservations.length, 1);
+});
+
+Deno.test("an answer with numbers but no tool call is not shown", async () => {
+  const response = await handler(request(), {
+    ...database(),
+    userId: resolver,
+    env,
+    createMessage: () => Promise.resolve(done),
+  });
+  assertEquals(response.status, 502);
+  assertEquals(await response.json(), { error: "coach_unavailable" });
+  const ok = await handler(request(), {
+    ...database(),
+    userId: resolver,
+    env,
+    createMessage: () => Promise.resolve(plain),
+  });
+  assertEquals(ok.status, 200);
 });
