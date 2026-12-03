@@ -257,7 +257,7 @@ void main() {
     expect(profile(null).hasCoachConsent, isFalse);
     expect(profile(DateTime.utc(2026, 11, 12)).hasCoachConsent, isFalse);
     // Consent given during the Gemini trial named Google, so it must be renewed.
-    expect(profile(DateTime.utc(2026, 12, 3, 16, 30)).hasCoachConsent, isFalse);
+    expect(profile(DateTime.utc(2026, 12, 3, 16, 25)).hasCoachConsent, isFalse);
     expect(profile(coachConsentSince).hasCoachConsent, isTrue);
     expect(profile(DateTime.utc(2026, 12, 4)).hasCoachConsent, isTrue);
   });

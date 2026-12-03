@@ -24,7 +24,7 @@ On the web, Google Health cannot be connected, because the connect flow returns 
 
 ## Coach provider
 
-**Current: Claude (Anthropic).** The coach ran on Gemini's free tier on 2026-12-03 (16:00 to 17:00 UTC) and went back to Claude because answers took about 23 s. To switch providers, change the secrets below, update the disclosure in `app/lib/features/coach/widgets/coach_consent_card.dart`, and move `coachConsentSince` (app) and `COACH_CONSENT_SINCE` (secret) to the switch time so everyone agrees to the new text. Current cut-off: `2026-12-03T17:00:00Z`.
+**Current: Claude (Anthropic).** The coach ran on Gemini's free tier on 2026-12-03 (16:00 to 17:00 UTC) and went back to Claude because answers took about 23 s. To switch providers, change the secrets below, update the disclosure in `app/lib/features/coach/widgets/coach_consent_card.dart`, and move `coachConsentSince` (app) and `COACH_CONSENT_SINCE` (secret) to the switch time so everyone agrees to the new text. Current cut-off: `2026-12-03T16:30:00Z` (after the last Gemini-era consent). Never set it in the future: consent given before it is refused.
 
 ### Gemini (OpenAI-compatible), kept for later
 

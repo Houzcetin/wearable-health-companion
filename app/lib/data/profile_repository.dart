@@ -5,7 +5,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 /// trial on Gemini). Coach consent given before this does not count: people
 /// must read the current disclosure and agree again. The server checks the same
 /// time (COACH_CONSENT_SINCE).
-final coachConsentSince = DateTime.utc(2026, 12, 3, 17);
+final coachConsentSince = DateTime.utc(2026, 12, 3, 16, 30);
 
 class Profile {
   const Profile({
