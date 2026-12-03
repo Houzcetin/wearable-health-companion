@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_web_auth_2/flutter_web_auth_2.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -37,6 +38,11 @@ class SyncResult {
   final int processed, failed, remaining;
 }
 
+/// Shown when someone tries to connect Google Health from the web app.
+const webConnectMessage =
+    'Connect Google Health from the phone app. Once it is connected, your '
+    'data shows here too.';
+
 abstract class HealthRepository {
   Future<HealthConnection?> fetchConnection(String userId);
   Future<void> connect();
@@ -53,8 +59,10 @@ class SupabaseHealthRepository implements HealthRepository {
   SupabaseHealthRepository(
     this._client, {
     Future<String> Function(String url)? authenticate,
+    this.isWeb = kIsWeb,
   }) : _authenticate = authenticate ?? _openBrowser;
   final SupabaseClient _client;
+  final bool isWeb;
   final Future<String> Function(String url) _authenticate;
 
   static Future<String> _openBrowser(String url) =>
@@ -75,6 +83,12 @@ class SupabaseHealthRepository implements HealthRepository {
 
   @override
   Future<void> connect() async {
+    if (isWeb) {
+      // The connect flow returns to the app's own URL scheme, which browsers
+      // cannot open. Connecting once on the phone is enough: sync runs on the
+      // server, so the data then shows on the web too.
+      throw const UserFacingException(webConnectMessage);
+    }
     final response = await _client.functions.invoke('health-oauth-start');
     final url = (response.data as Map<String, dynamic>)['url'] as String?;
     final uri = url == null ? null : Uri.tryParse(url);

@@ -24,9 +24,30 @@ abstract class AuthRepository {
   Future<void> signOut();
 }
 
+/// Starts Supabase's browser redirect sign-in with Google (web only).
+typedef WebOAuthSignIn =
+    Future<void> Function(SupabaseClient client, String redirectTo);
+
+Future<void> _supabaseWebOAuth(SupabaseClient client, String redirectTo) =>
+    client.auth.signInWithOAuth(OAuthProvider.google, redirectTo: redirectTo);
+
+/// The page to return to after Google: the app's own URL without its query
+/// (Supabase adds ?code=...) and without the in-app route after '#'.
+String webRedirectUrl(Uri page) =>
+    Uri(scheme: page.scheme, host: page.host, port: page.port, path: page.path)
+        .toString();
+
 class SupabaseAuthRepository implements AuthRepository {
-  SupabaseAuthRepository(this._client);
+  SupabaseAuthRepository(
+    this._client, {
+    this.isWeb = kIsWeb,
+    this.webSignIn = _supabaseWebOAuth,
+    Uri Function()? currentPage,
+  }) : _currentPage = currentPage ?? (() => Uri.base);
   final SupabaseClient? _client;
+  final bool isWeb;
+  final WebOAuthSignIn webSignIn;
+  final Uri Function() _currentPage;
   static Future<void>? _googleInitialization;
 
   AppUser? _user(User? user) =>
@@ -52,9 +73,18 @@ class SupabaseAuthRepository implements AuthRepository {
     if (client == null) {
       throw const UserFacingException('Backend not configured.');
     }
-    if (kIsWeb ||
-        (defaultTargetPlatform != TargetPlatform.android &&
-            defaultTargetPlatform != TargetPlatform.iOS)) {
+    if (isWeb) {
+      // Web uses Supabase's redirect flow: Google, then Supabase's callback,
+      // then back to this page, where supabase_flutter restores the session.
+      try {
+        await webSignIn(client, webRedirectUrl(_currentPage()));
+      } on AuthException {
+        throw const UserFacingException('Could not sign in. Please try again.');
+      }
+      return;
+    }
+    if (defaultTargetPlatform != TargetPlatform.android &&
+        defaultTargetPlatform != TargetPlatform.iOS) {
       throw const UserFacingException(
         'Google sign-in is available on Android and iOS.',
       );

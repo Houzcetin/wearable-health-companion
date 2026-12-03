@@ -47,6 +47,21 @@ jobs:
       - name: SPA fallback
         # GitHub Pages has no rewrites; serve the app for unknown paths too.
         run: cp build/web/index.html build/web/404.html
+      - name: Build the real app at /app/
+        # Same code with the live backend and Google sign-in. Both values are
+        # public (the publishable key is protected by row-level security) and
+        # come from repository variables. Without them only the demo is published.
+        if: ${{ vars.SUPABASE_URL != '' && vars.SUPABASE_PUBLISHABLE_KEY != '' }}
+        env:
+          SUPABASE_URL: ${{ vars.SUPABASE_URL }}
+          SUPABASE_PUBLISHABLE_KEY: ${{ vars.SUPABASE_PUBLISHABLE_KEY }}
+        run: |
+          flutter build web --release \
+            --dart-define=SUPABASE_URL="$SUPABASE_URL" \
+            --dart-define=SUPABASE_PUBLISHABLE_KEY="$SUPABASE_PUBLISHABLE_KEY" \
+            --base-href "/${{ github.event.repository.name }}/app/" \
+            --output build/web_app
+          mv build/web_app build/web/app
       - uses: actions/upload-pages-artifact@v3.0.1
         with:
           path: app/build/web
