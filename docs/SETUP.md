@@ -22,7 +22,11 @@ One-time setup: Supabase > Authentication > URL Configuration > Redirect URLs mu
 
 On the web, Google Health cannot be connected, because the connect flow returns to the app's URL scheme. Connect once from the phone app; sync runs on the server, so the data then shows on the web too. Workout detection needs phone sensors and is off on the web.
 
-## Coach provider: Gemini free tier (since 2026-12-03)
+## Coach provider
+
+**Current: Claude (Anthropic).** The coach ran on Gemini's free tier on 2026-12-03 (16:00 to 17:00 UTC) and went back to Claude because answers took about 23 s. To switch providers, change the secrets below, update the disclosure in `app/lib/features/coach/widgets/coach_consent_card.dart`, and move `coachConsentSince` (app) and `COACH_CONSENT_SINCE` (secret) to the switch time so everyone agrees to the new text. Current cut-off: `2026-12-03T17:00:00Z`.
+
+### Gemini (OpenAI-compatible), kept for later
 
 The coach Edge Function picks its model API from secrets, so no code change is needed to switch.
 
