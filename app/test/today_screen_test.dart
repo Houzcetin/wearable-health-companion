@@ -374,6 +374,8 @@ void main() {
   }.entries) {
     testWidgets('tapping ${metric.key} opens its Week trend', (tester) async {
       final container = await startStage5(tester);
+      await tester.ensureVisible(find.text(metric.key));
+      await tester.pumpAndSettle();
       await tester.tap(find.text(metric.key));
       await tester.pumpAndSettle();
       final uri = container

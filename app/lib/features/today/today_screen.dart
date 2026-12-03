@@ -7,6 +7,7 @@ import 'package:intl/intl.dart';
 
 import '../../core/theme.dart';
 import '../../core/widgets/app_card.dart';
+import '../../core/widgets/big_value.dart';
 import '../../core/demo/demo_mode.dart';
 import '../../core/widgets/connect_prompt.dart';
 import '../../core/widgets/usual_range_bar.dart';
@@ -134,15 +135,20 @@ class _TodayScreenState extends ConsumerState<TodayScreen>
           if (connected)
             Padding(
               padding: const EdgeInsets.only(right: AppSpace.s),
-              child: TextButton.icon(
+              child: OutlinedButton.icon(
                 onPressed: _syncing ? null : _sync,
+                style: OutlinedButton.styleFrom(
+                  minimumSize: const Size(0, 38),
+                  padding: const EdgeInsets.symmetric(horizontal: 12),
+                  shape: const StadiumBorder(),
+                ),
                 icon: _syncing
                     ? const SizedBox(
-                        width: 18,
-                        height: 18,
+                        width: 16,
+                        height: 16,
                         child: CircularProgressIndicator(strokeWidth: 2),
                       )
-                    : const Icon(Icons.sync),
+                    : const Icon(Icons.sync, size: 18),
                 label: Text(_syncing ? 'Syncing…' : 'Sync now'),
               ),
             ),
@@ -161,6 +167,8 @@ class _TodayScreenState extends ConsumerState<TodayScreen>
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
+                    _DateLabel(date: ref.watch(todayDateProvider)),
+                    const SizedBox(height: AppSpace.m),
                     ...!configured
                         ? _offline()
                         : data.when(
@@ -243,27 +251,21 @@ class _TodayScreenState extends ConsumerState<TodayScreen>
       ),
       const SizedBox(height: AppSpace.xl),
       _MetricCard(
-        icon: Icons.bedtime_outlined,
         color: palette.sleep,
-        tint: palette.sleepTint,
         title: 'Sleep',
         value: '—',
         comparison: 'No data yet',
       ),
       const SizedBox(height: AppSpace.m),
       _MetricCard(
-        icon: Icons.favorite_outline,
         color: palette.heart,
-        tint: palette.heartTint,
         title: 'Heart',
         value: '—',
         comparison: 'No data yet',
       ),
       const SizedBox(height: AppSpace.m),
       _MetricCard(
-        icon: Icons.directions_walk,
         color: palette.activity,
-        tint: palette.activityTint,
         title: 'Activity',
         value: '—',
         comparison: 'No data yet',
@@ -323,9 +325,7 @@ class _TodayScreenState extends ConsumerState<TodayScreen>
       ],
       const SizedBox(height: AppSpace.l),
       _MetricCard(
-        icon: Icons.bedtime_outlined,
         color: palette.sleep,
-        tint: palette.sleepTint,
         title: 'Sleep',
         value: current?.sleepMinutes == null
             ? '—'
@@ -337,9 +337,7 @@ class _TodayScreenState extends ConsumerState<TodayScreen>
       ),
       const SizedBox(height: AppSpace.m),
       _MetricCard(
-        icon: Icons.favorite_outline,
         color: palette.heart,
-        tint: palette.heartTint,
         title: 'Heart',
         value: current?.restingHr == null
             ? '—'
@@ -354,9 +352,7 @@ class _TodayScreenState extends ConsumerState<TodayScreen>
       ),
       const SizedBox(height: AppSpace.m),
       _MetricCard(
-        icon: Icons.directions_walk,
         color: palette.activity,
-        tint: palette.activityTint,
         title: 'Activity',
         value: current?.steps == null
             ? '—'
@@ -435,7 +431,7 @@ class _SleepInsight extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final style = theme.textTheme.headlineSmall?.copyWith(fontSize: 28);
+    final style = theme.textTheme.headlineSmall?.copyWith(fontSize: 24);
     if (sleep.status != UsualStatus.changed) {
       return Text(_sleepInsight(sleep), style: style);
     }
@@ -445,7 +441,10 @@ class _SleepInsight extends StatelessWidget {
         const TextSpan(text: 'You slept '),
         TextSpan(
           text: '${_delta(sleep.delta!)} min $direction',
-          style: TextStyle(color: theme.colorScheme.primary),
+          style: TextStyle(
+            color: theme.colorScheme.onSurface,
+            background: Paint()..color = MetricColors.of(context).sleepTint,
+          ),
         ),
         const TextSpan(text: ' than typical.'),
       ]),
@@ -492,9 +491,7 @@ String _lastSynced(DateTime? timestamp) => timestamp == null
 
 class _MetricCard extends StatelessWidget {
   const _MetricCard({
-    required this.icon,
     required this.color,
-    required this.tint,
     required this.title,
     required this.value,
     required this.comparison,
@@ -502,8 +499,7 @@ class _MetricCard extends StatelessWidget {
     this.metric,
     this.onTap,
   });
-  final IconData icon;
-  final Color color, tint;
+  final Color color;
   final String title, value, comparison;
   final String? secondary;
   final MetricComparison? metric;
@@ -515,32 +511,37 @@ class _MetricCard extends StatelessWidget {
     final muted = theme.colorScheme.onSurfaceVariant;
     final m = metric;
     final delta = m?.delta;
-    // Only a value outside the usual range gets a direction arrow.
+    // A value outside the usual range gets a direction arrow, one inside a check.
     final arrow = m?.status == UsualStatus.changed && delta != null;
+    final inRange = m?.status == UsualStatus.steady;
     final showRange = m != null && m.today != null && m.usual != null &&
         m.low != null && m.high != null;
     return AppCard(
       onTap: onTap,
-      padding: const EdgeInsets.fromLTRB(AppSpace.l, 14, AppSpace.l, 14),
+      padding: const EdgeInsets.fromLTRB(AppSpace.l, 12, AppSpace.l, 14),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
+            crossAxisAlignment: CrossAxisAlignment.end,
             children: [
-              MetricIcon(icon: icon, color: color, tint: tint),
-              const SizedBox(width: AppSpace.m),
-              // The title keeps its natural width (capped), the value takes
-              // the rest and sits flush right.
-              ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 140),
-                child: Text(title, style: theme.textTheme.titleSmall,
-                  maxLines: 1, overflow: TextOverflow.ellipsis),
+              Padding(
+                padding: const EdgeInsets.only(bottom: 6),
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 140),
+                  child: MetricLabel(text: title, color: color),
+                ),
               ),
               const SizedBox(width: AppSpace.s),
               Expanded(
-                child: Text(value, style: theme.textTheme.titleLarge,
-                  textAlign: TextAlign.end, maxLines: 1,
-                  overflow: TextOverflow.ellipsis),
+                child: Align(
+                  alignment: Alignment.centerRight,
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerRight,
+                    child: BigValue(value),
+                  ),
+                ),
               ),
             ],
           ),
@@ -554,29 +555,44 @@ class _MetricCard extends StatelessWidget {
           const SizedBox(height: 10),
           Row(
             children: [
-              if (arrow) ...[
+              if (arrow || inRange) ...[
                 Icon(
-                  delta < 0 ? Icons.arrow_downward : Icons.arrow_upward,
-                  size: 14,
-                  color: muted,
+                  inRange ? Icons.check : delta! < 0 ? Icons.arrow_downward : Icons.arrow_upward,
+                  size: 16,
+                  color: color,
                 ),
-                const SizedBox(width: AppSpace.xs),
+                const SizedBox(width: 6),
               ],
               Expanded(
                 child: Text(comparison, style: theme.textTheme.bodyMedium?.copyWith(
-                  fontWeight: FontWeight.w600)),
+                  fontWeight: FontWeight.w600, fontSize: 15)),
               ),
             ],
           ),
           if (secondary != null) ...[
             const SizedBox(height: 2),
-            Text(
-              secondary!,
-              style: theme.textTheme.bodySmall?.copyWith(color: muted),
+            Padding(
+              padding: EdgeInsets.only(left: arrow || inRange ? 22 : 0),
+              child: Text(
+                secondary!,
+                style: theme.textTheme.bodySmall?.copyWith(color: muted, fontSize: 13),
+              ),
             ),
           ],
         ],
       ),
     );
   }
+}
+
+/// "THURSDAY 3 DECEMBER" above Today's summary.
+class _DateLabel extends StatelessWidget {
+  const _DateLabel({required this.date});
+  final DateTime date;
+
+  @override
+  Widget build(BuildContext context) => Text(
+    DateFormat('EEEE d MMMM', 'en_US').format(date).toUpperCase(),
+    style: AppType.label(color: Theme.of(context).colorScheme.onSurfaceVariant),
+  );
 }

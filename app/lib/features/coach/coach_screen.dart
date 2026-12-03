@@ -185,8 +185,11 @@ class _CoachScreenState extends ConsumerState<CoachScreen> {
                   for (final question in suggestedQuestions)
                     ActionChip(
                       label: Text(question),
-                      labelStyle: Theme.of(context).textTheme.labelLarge
-                          ?.copyWith(fontWeight: FontWeight.w400),
+                      side: BorderSide(color: Theme.of(context).colorScheme.primary, width: 1.5),
+                      shape: const StadiumBorder(),
+                      labelStyle: Theme.of(context).textTheme.labelLarge?.copyWith(
+                        fontWeight: FontWeight.w600,
+                        color: Theme.of(context).colorScheme.primary),
                       onPressed: () => setState(() => _input.text = question),
                     ),
                 ]),
@@ -198,8 +201,7 @@ class _CoachScreenState extends ConsumerState<CoachScreen> {
                   child: Padding(
                     padding: const EdgeInsets.symmetric(vertical: AppSpace.s),
                     child: Row(children: [
-                      const SizedBox(width: 16, height: 16,
-                        child: CircularProgressIndicator(strokeWidth: 2)),
+                      const _TypingDots(),
                       const SizedBox(width: AppSpace.s),
                       Text('Thinking…', style: TextStyle(
                         color: Theme.of(context).colorScheme.onSurfaceVariant)),
@@ -253,6 +255,11 @@ class _CoachScreenState extends ConsumerState<CoachScreen> {
               padding: const EdgeInsets.only(bottom: 4),
               child: IconButton.filled(
                 key: const Key('coach-send'), tooltip: 'Send',
+                style: IconButton.styleFrom(
+                  minimumSize: const Size(50, 50),
+                  backgroundColor: Theme.of(context).colorScheme.secondary,
+                  foregroundColor: Theme.of(context).colorScheme.onSecondary,
+                ),
                 onPressed: thread.sending || _input.text.trim().isEmpty ||
                     _input.text.trim().length > 500 ? null : _send,
                 icon: const Icon(Icons.arrow_upward),
@@ -285,5 +292,54 @@ class _CoachIntro extends StatelessWidget {
         style: theme.textTheme.bodyMedium?.copyWith(
           color: theme.colorScheme.onSurfaceVariant)),
     ]);
+  }
+}
+
+/// Three dots that blink in turn while the coach writes. Still with Reduce Motion.
+class _TypingDots extends StatefulWidget {
+  const _TypingDots();
+  @override
+  State<_TypingDots> createState() => _TypingDotsState();
+}
+
+class _TypingDotsState extends State<_TypingDots> with SingleTickerProviderStateMixin {
+  late final AnimationController _c = AnimationController(
+    vsync: this, duration: const Duration(milliseconds: 1200));
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _c.stop();
+    } else if (!_c.isAnimating) {
+      _c.repeat();
+    }
+  }
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final color = Theme.of(context).colorScheme.primary;
+    return AnimatedBuilder(
+      animation: _c,
+      builder: (context, _) => Row(mainAxisSize: MainAxisSize.min, children: [
+        for (var i = 0; i < 3; i++)
+          Container(
+            width: 8, height: 8,
+            margin: const EdgeInsets.only(right: 4),
+            decoration: BoxDecoration(
+              color: color.withValues(alpha: _c.isAnimating
+                  ? 0.25 + 0.75 * (1 - ((_c.value * 3 - i) % 3 - 0.5).abs().clamp(0.0, 1.0))
+                  : 0.6),
+              shape: BoxShape.circle,
+            ),
+          ),
+      ]),
+    );
   }
 }

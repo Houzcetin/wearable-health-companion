@@ -27,27 +27,53 @@ class AppCard extends StatelessWidget {
   );
 }
 
-/// A small grey label above a group of cards or rows.
+/// A small condensed label in capitals above a group of cards or rows.
 class SectionHeader extends StatelessWidget {
   const SectionHeader(this.text, {super.key});
   final String text;
 
   @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Semantics(
-      header: true,
+  Widget build(BuildContext context) => Semantics(
+    header: true,
+    label: text,
+    child: ExcludeSemantics(
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(4, AppSpace.xs, 4, AppSpace.s),
+        padding: const EdgeInsets.fromLTRB(4, AppSpace.s, 4, AppSpace.s),
         child: Text(
-          text,
-          style: theme.textTheme.labelLarge?.copyWith(
-            color: theme.colorScheme.onSurfaceVariant,
-          ),
+          text.toUpperCase(),
+          style: AppType.label(color: Theme.of(context).colorScheme.onSurfaceVariant),
         ),
       ),
-    );
-  }
+    ),
+  );
+}
+
+/// A metric's name as a small coloured square and a condensed label.
+class MetricLabel extends StatelessWidget {
+  const MetricLabel({super.key, required this.text, required this.color});
+  final String text;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) => Row(
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      Container(
+        width: 10,
+        height: 10,
+        decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(3)),
+      ),
+      const SizedBox(width: 8),
+      Flexible(
+        child: Text(
+          text,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: AppType.label(size: 15, color: Theme.of(context).colorScheme.onSurfaceVariant),
+        ),
+      ),
+    ],
+  );
 }
 
 /// A rounded square holding a metric icon on its tint.

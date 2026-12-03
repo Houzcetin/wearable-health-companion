@@ -143,7 +143,7 @@ class _InviteScreenState extends ConsumerState<InviteScreen> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text('Play with a friend', style: theme.textTheme.titleMedium),
+                        Text('Play with a friend', style: AppType.number(28, color: theme.colorScheme.onSurface)),
                         const SizedBox(height: AppSpace.xs),
                         Text(
                           'Send this code. When your friend enters it, you join each other\'s '
@@ -176,7 +176,7 @@ class _InviteScreenState extends ConsumerState<InviteScreen> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        Text('I have a code', style: theme.textTheme.titleMedium),
+                        Text('I have a code', style: AppType.number(28, color: theme.colorScheme.onSurface)),
                         const SizedBox(height: AppSpace.m),
                         TextField(
                           controller: _code,

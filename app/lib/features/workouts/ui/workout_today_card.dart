@@ -67,7 +67,7 @@ class _WorkoutTodayCardState extends ConsumerState<WorkoutTodayCard> {
                 Expanded(
                   child: Text(
                     'Auto-detect workouts',
-                    style: theme.textTheme.titleSmall,
+                    style: AppType.number(24, color: theme.colorScheme.onSurface),
                   ),
                 ),
               ],
@@ -76,7 +76,7 @@ class _WorkoutTodayCardState extends ConsumerState<WorkoutTodayCard> {
             if (session != null) ...[
               Text(
                 '${session.type.label} · ${workoutDuration(session.duration)}',
-                style: theme.textTheme.titleLarge,
+                style: AppType.number(34, color: theme.colorScheme.onSurface),
               ),
               Text(
                 session.type == ExerciseType.bike

@@ -269,6 +269,7 @@ class _RaceBibState extends ConsumerState<RaceBib> with TickerProviderStateMixin
                               onPressed: _busy ? null : () => _answer(false),
                               style: OutlinedButton.styleFrom(
                                 foregroundColor: TrackColors.ink,
+                                backgroundColor: Colors.white,
                                 side: const BorderSide(color: TrackColors.ink, width: 2),
                                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                                 textStyle: TrackType.body(size: 15, weight: FontWeight.w600),

@@ -67,9 +67,9 @@ final routerProvider = Provider<GoRouter>((ref) {
         }
         return null;
       }
-      return ['/welcome', '/sign-in', '/consent', '/connect'].contains(path)
-          ? '/today'
-          : null;
+      // A connected user may still open /connect, from Settings' Manage connection,
+      // to reconnect and grant access that is missing (such as device info).
+      return ['/welcome', '/sign-in', '/consent'].contains(path) ? '/today' : null;
     },
     routes: [
       GoRoute(path: '/welcome', builder: (_, _) => const WelcomeScreen()),

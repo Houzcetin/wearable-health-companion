@@ -44,7 +44,7 @@ void main() {
       final profile = FakeProfileRepository(consented: false);
       final health = FakeHealthRepository(connection: null);
       await start(tester, auth: auth, profile: profile, health: health);
-      expect(find.text('See what changed from your usual'), findsOneWidget);
+      expect(find.text('Know your usual.'), findsOneWidget);
       expect(
         find.textContaining('Only daily summaries are stored'),
         findsOneWidget,
@@ -145,7 +145,7 @@ void main() {
     expect(find.text('Sleep'), findsOneWidget);
     auth.emit(null);
     await tester.pumpAndSettle();
-    expect(find.text('See what changed from your usual'), findsOneWidget);
+    expect(find.text('Know your usual.'), findsOneWidget);
     expect(container.read(consentDeferredProvider), isFalse);
     expect(container.read(connectionDeferredProvider), isFalse);
   });
@@ -165,7 +165,7 @@ void main() {
     await tester.ensureVisible(find.text('Sign out'));
     await tester.tap(find.text('Sign out'));
     await tester.pumpAndSettle();
-    expect(find.text('See what changed from your usual'), findsOneWidget);
+    expect(find.text('Know your usual.'), findsOneWidget);
   });
 
   testWidgets(
@@ -287,5 +287,36 @@ void main() {
     expect(find.text('Your health-data consent'), findsOneWidget);
     expect(container.read(consentDeferredProvider), isFalse);
     expect(container.read(connectionDeferredProvider), isFalse);
+  });
+
+  testWidgets('Manage connection opens reconnect while connected', (tester) async {
+    final health = FakeHealthRepository();
+    final container = await start(
+      tester,
+      auth: FakeAuthRepository(),
+      profile: FakeProfileRepository(),
+      health: health,
+    );
+    String path() => container.read(routerProvider).routeInformationProvider.value.uri.path;
+    container.read(routerProvider).go('/settings');
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Manage connection'));
+    await tester.tap(find.text('Manage connection'));
+    await tester.pumpAndSettle();
+    expect(path(), '/connect');
+    expect(find.text('Google Health is connected'), findsOneWidget);
+    expect(find.text('Skip for now'), findsNothing);
+
+    final before = health.connections;
+    await tester.tap(find.text('Reconnect Google Health'));
+    await tester.pumpAndSettle();
+    expect(health.connections, before + 1);
+    expect(path(), '/today');
+
+    container.read(routerProvider).go('/connect');
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Back'));
+    await tester.pumpAndSettle();
+    expect(path(), '/settings');
   });
 }

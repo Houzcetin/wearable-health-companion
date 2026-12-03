@@ -184,7 +184,7 @@ class _OzzieCard extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(state.title, style: theme.textTheme.titleMedium),
+                Text(state.title, style: AppType.number(28, color: theme.colorScheme.onSurface)),
                 const SizedBox(height: AppSpace.xs),
                 Text(
                   state.reason,
@@ -211,31 +211,34 @@ class _OzzieCard extends StatelessWidget {
                         children: [
                           Text(
                             'Lv ${state.level} · ${gearTitle(state.level)}',
-                            style: theme.textTheme.labelMedium?.copyWith(
-                              color: theme.colorScheme.primary,
-                              fontWeight: FontWeight.w700,
-                            ),
+                            style: AppType.label(size: 14, color: theme.colorScheme.primary),
                           ),
                           Text(
                             '$into/$span XP',
-                            style: theme.textTheme.labelSmall?.copyWith(
-                              color: theme.colorScheme.onSurfaceVariant,
-                            ),
+                            style: AppType.mono(size: 12, color: theme.colorScheme.onSurfaceVariant),
                           ),
                         ],
                       ),
                       const SizedBox(height: AppSpace.xs),
-                      ClipRRect(
-                        borderRadius: BorderRadius.circular(99),
-                        child: TweenAnimationBuilder<double>(
-                          tween: Tween(begin: 0, end: span == 0 ? 0 : into / span),
-                          duration: MediaQuery.disableAnimationsOf(context)
-                              ? Duration.zero
-                              : const Duration(milliseconds: 1200),
-                          curve: Curves.easeOutCubic,
-                          builder: (_, value, _) => LinearProgressIndicator(
-                            value: value,
-                            minHeight: 8,
+                      Container(
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(99),
+                          border: Border.all(color: theme.colorScheme.onSurface, width: 1.5),
+                        ),
+                        child: ClipRRect(
+                          borderRadius: BorderRadius.circular(99),
+                          child: TweenAnimationBuilder<double>(
+                            tween: Tween(begin: 0, end: span == 0 ? 0 : into / span),
+                            duration: MediaQuery.disableAnimationsOf(context)
+                                ? Duration.zero
+                                : const Duration(milliseconds: 1200),
+                            curve: Curves.easeOutCubic,
+                            builder: (_, value, _) => LinearProgressIndicator(
+                              value: value,
+                              minHeight: 9,
+                              color: AppColors.volt,
+                              backgroundColor: theme.colorScheme.surfaceContainerHighest,
+                            ),
                           ),
                         ),
                       ),
@@ -276,7 +279,7 @@ class _RingsCard extends StatelessWidget {
         children: [
           Text(
             '$label · $status',
-            style: theme.textTheme.labelLarge?.copyWith(color: color),
+            style: AppType.label(size: 16, color: color),
           ),
           Text(
             detail,
@@ -310,18 +313,17 @@ class _RingsCard extends StatelessWidget {
               children: [
                 Text(
                   'Today',
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: theme.colorScheme.onSurfaceVariant,
-                  ),
+                  style: AppType.label(color: theme.colorScheme.onSurfaceVariant),
                 ),
                 Text.rich(
                   TextSpan(children: [
-                    TextSpan(text: '${today.points}', style: theme.textTheme.titleLarge),
+                    TextSpan(
+                      text: '${today.points}',
+                      style: AppType.number(48, color: theme.colorScheme.onSurface),
+                    ),
                     TextSpan(
                       text: ' / 100 pts',
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: theme.colorScheme.onSurfaceVariant,
-                      ),
+                      style: AppType.label(size: 15, color: theme.colorScheme.onSurfaceVariant),
                     ),
                   ]),
                 ),
@@ -378,11 +380,17 @@ class _WeekCard extends StatelessWidget {
         children: [
           Row(
             children: [
-              Text('Last 7 days', style: theme.textTheme.titleSmall),
-              const Spacer(),
+              Expanded(
+                child: Text(
+                  'Last 7 days',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppType.number(26, color: theme.colorScheme.onSurface),
+                ),
+              ),
               Text(
                 '${state.weekPoints} pts',
-                style: theme.textTheme.titleSmall?.copyWith(color: theme.colorScheme.primary),
+                style: AppType.mono(size: 15, weight: FontWeight.w700, color: theme.colorScheme.primary),
               ),
             ],
           ),
@@ -407,12 +415,15 @@ class _WeekCard extends StatelessWidget {
                             duration: still ? Duration.zero : const Duration(milliseconds: 900),
                             curve: Curves.easeOutCubic,
                             builder: (_, value, _) => Container(
-                              width: 18,
+                              width: 22,
                               height: 4 + 64 * value,
                               decoration: BoxDecoration(
                                 color: date == days.last
-                                    ? theme.colorScheme.primary
+                                    ? AppColors.volt
                                     : theme.colorScheme.primary.withValues(alpha: 0.35),
+                                border: date == days.last
+                                    ? Border.all(color: AppColors.ink, width: 1.5)
+                                    : null,
                                 borderRadius: BorderRadius.circular(6),
                               ),
                             ),
@@ -420,8 +431,11 @@ class _WeekCard extends StatelessWidget {
                           const SizedBox(height: AppSpace.xs),
                           Text(
                             weekday.format(date).substring(0, 1),
-                            style: theme.textTheme.labelSmall?.copyWith(
-                              color: theme.colorScheme.onSurfaceVariant,
+                            style: AppType.label(
+                              size: 12,
+                              color: date == days.last
+                                  ? theme.colorScheme.onSurface
+                                  : theme.colorScheme.onSurfaceVariant,
                             ),
                           ),
                         ],
@@ -466,7 +480,7 @@ class _NotConnected extends StatelessWidget {
           const SizedBox(height: AppSpace.l),
           Text(
             'Meet Ozzie, your running buddy',
-            style: theme.textTheme.titleLarge,
+            style: AppType.number(32, color: theme.colorScheme.onSurface),
             textAlign: TextAlign.center,
           ),
           const SizedBox(height: AppSpace.s),

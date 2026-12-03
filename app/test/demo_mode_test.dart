@@ -61,7 +61,7 @@ void main() {
     expect(find.text('Demo data'), findsOneWidget);
     await tester.tap(find.text('Month'));
     await tester.pumpAndSettle();
-    expect(find.textContaining('outside your usual range'), findsOneWidget);
+    expect(find.textContaining('OUTSIDE YOUR USUAL RANGE'), findsOneWidget);
     expect(find.textContaining('This month you averaged'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });

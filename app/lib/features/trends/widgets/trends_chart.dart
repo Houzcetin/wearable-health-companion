@@ -44,6 +44,9 @@ class _TrendsChartState extends State<TrendsChart> {
       if (usual != null) metric.chartValue(usual),
       ...days.map((day) => day.value).whereType<double>().map(metric.chartValue),
     ].reduce(math.max);
+    final still = MediaQuery.disableAnimationsOf(context);
+    final lastIndex = days.length - 1;
+    final ink = dark ? Colors.white : AppColors.ink;
     String dayLabel(TrendDay day) =>
         '${DateFormat('MMM d, yyyy', 'en_US').format(day.date)}: '
         '${day.value == null ? 'no data' : metric.valueLabel(day.value!)}';
@@ -56,7 +59,12 @@ class _TrendsChartState extends State<TrendsChart> {
           child: ExcludeSemantics(
             child: SizedBox(
               height: 220,
-              child: BarChart(
+              // Bars grow in from the baseline, left to right; instant with
+              // Reduce Motion.
+              child: TweenAnimationBuilder<double>(
+                tween: Tween(begin: still ? 1 : 0, end: 1),
+                duration: still ? Duration.zero : const Duration(milliseconds: 900),
+                builder: (context, t, _) => BarChart(
                 BarChartData(
                   minY: 0,
                   maxY: maxValue * 1.2,
@@ -84,21 +92,36 @@ class _TrendsChartState extends State<TrendsChart> {
                         barRods: [
                           if (days[i].value != null)
                             BarChartRodData(
-                              toY: metric.chartValue(days[i].value!),
-                              color: !hasRange || data.isOutsideUsual(days[i].value!)
+                              toY: metric.chartValue(days[i].value!) *
+                                  _grow(t, i, days.length),
+                              color: i == lastIndex
+                                  ? AppColors.volt
+                                  : !hasRange || data.isOutsideUsual(days[i].value!)
                                   ? color : muted,
-                              width: data.range == TrendRange.week ? 22 : 6,
-                              borderRadius: const BorderRadius.vertical(
-                                top: Radius.circular(6), bottom: Radius.circular(2)),
+                              borderSide: i == lastIndex
+                                  ? const BorderSide(color: AppColors.ink, width: 1.5)
+                                  : BorderSide.none,
+                              width: data.range == TrendRange.week ? 24 : 6,
+                              borderRadius: BorderRadius.vertical(
+                                top: Radius.circular(data.range == TrendRange.week ? 6 : 3),
+                                bottom: const Radius.circular(2)),
                             ),
                         ],
                       ),
                   ],
                   extraLinesData: ExtraLinesData(horizontalLines: [
+                    // The usual range drawn as a lane: a line along each edge.
+                    if (hasRange)
+                      for (final edge in [data.usualLow!, data.usualHigh!])
+                        HorizontalLine(
+                          y: metric.chartValue(edge),
+                          color: color.withValues(alpha: 0.55),
+                          strokeWidth: 1.5,
+                        ),
                     if (usual != null)
                       HorizontalLine(
                         y: metric.chartValue(usual),
-                        color: scheme.onSurfaceVariant,
+                        color: ink.withValues(alpha: 0.6),
                         strokeWidth: 1.5,
                         dashArray: [6, 4],
                       ),
@@ -144,10 +167,14 @@ class _TrendsChartState extends State<TrendsChart> {
                               )
                             else
                               const SizedBox(height: 10),
+                            if (data.range == TrendRange.week)
+                              Text(DateFormat('E', 'en_US').format(day.date).toUpperCase(),
+                                style: AppType.label(size: 11,
+                                  color: i == last ? scheme.onSurface : scheme.onSurfaceVariant)),
                             if (labelDate)
                               Text('${day.date.day}',
-                                style: theme.textTheme.labelSmall?.copyWith(
-                                  color: scheme.onSurfaceVariant)),
+                                style: AppType.label(size: 12,
+                                  color: i == last ? scheme.onSurface : scheme.onSurfaceVariant)),
                           ]);
                         },
                       ),
@@ -172,6 +199,7 @@ class _TrendsChartState extends State<TrendsChart> {
                   ),
                 ),
                 duration: Duration.zero,
+              ),
               ),
             ),
           ),
@@ -203,6 +231,13 @@ class _TrendsChartState extends State<TrendsChart> {
                     color: color, borderRadius: BorderRadius.circular(3))),
                   label: 'Outside usual range',
                 ),
+              if (days.isNotEmpty && days.last.value != null)
+                _LegendItem(
+                  swatch: Container(width: 10, height: 10, decoration: BoxDecoration(
+                    color: AppColors.volt, borderRadius: BorderRadius.circular(3),
+                    border: Border.all(color: AppColors.ink, width: 1.5))),
+                  label: 'Today',
+                ),
               if (data.missingDays > 0)
                 const _LegendItem(swatch: Text('−'), label: 'No data'),
             ],
@@ -217,6 +252,13 @@ class _TrendsChartState extends State<TrendsChart> {
       ],
     );
   }
+}
+
+/// How far bar [i] of [n] has grown at time [t]: each starts a little after the one before.
+double _grow(double t, int i, int n) {
+  if (t >= 1) return 1;
+  final start = n <= 1 ? 0.0 : 0.45 * i / (n - 1);
+  return Curves.easeOutCubic.transform(((t - start) / 0.55).clamp(0.0, 1.0));
 }
 
 class _LegendItem extends StatelessWidget {
