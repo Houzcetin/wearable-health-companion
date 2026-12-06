@@ -274,6 +274,40 @@ class _TodayScreenState extends ConsumerState<TodayScreen>
     ];
   }
 
+  /// Fitbit's score when there is one, otherwise the app's own estimate from
+  /// resting heart rate and birth year, otherwise a nudge to add a birth year.
+  List<Widget> _cardioFitness(List<DailyMetrics> rows, DateTime today) {
+    final birthYear = ref.watch(profileProvider).value?.birthYear;
+    final fitness = latestCardioFitness(rows, today) ??
+        estimateCardioFitness(rows, today, birthYear);
+    if (fitness == null) {
+      if (birthYear != null || estimateWindowEnd(rows, today) == null) return [];
+      return [
+        const SizedBox(height: AppSpace.m),
+        _MetricCard(
+          key: const Key('cardio-fitness-card'),
+          color: AppColors.points,
+          title: 'Cardio fitness',
+          value: '—',
+          comparison: 'Add your birth year to see an estimate',
+          secondary: 'VO2 max from your resting heart rate · Settings',
+          onTap: () => context.go('/settings'),
+        ),
+      ];
+    }
+    return [
+      const SizedBox(height: AppSpace.m),
+      _MetricCard(
+        key: const Key('cardio-fitness-card'),
+        color: AppColors.points,
+        title: 'Cardio fitness',
+        value: '${_number(fitness.value)} ml/kg/min',
+        comparison: _fitnessChange(fitness),
+        secondary: _fitnessDetail(fitness, today),
+      ),
+    ];
+  }
+
   List<Widget> _content(TodayData data) {
     final theme = Theme.of(context);
     final muted = theme.colorScheme.onSurfaceVariant;
@@ -366,17 +400,7 @@ class _TodayScreenState extends ConsumerState<TodayScreen>
         onTap: () => context.go('/trends?metric=steps',
           extra: DateTime.now().microsecondsSinceEpoch),
       ),
-      if (latestCardioFitness(rows, today) case final fitness?) ...[
-        const SizedBox(height: AppSpace.m),
-        _MetricCard(
-          key: const Key('cardio-fitness-card'),
-          color: AppColors.points,
-          title: 'Cardio fitness',
-          value: '${_number(fitness.value)} ml/kg/min',
-          comparison: _fitnessChange(fitness),
-          secondary: _fitnessDetail(fitness, today),
-        ),
-      ],
+      ..._cardioFitness(rows, today),
       const SizedBox(height: AppSpace.s),
       if (!connected)
         Row(
@@ -503,16 +527,21 @@ String _shortDate(DateTime date) => DateFormat('EEE d MMM', 'en_US').format(date
 /// "Your latest cardio fitness score".
 String _fitnessChange(CardioFitness fitness) {
   final change = fitness.change;
-  if (change == null) return 'Your latest cardio fitness score';
+  if (change == null) {
+    return fitness.estimated
+        ? 'From your resting heart rate and age'
+        : 'Your latest cardio fitness score';
+  }
   final since = _shortDate(fitness.since!);
   if (change.abs() < 0.5) return 'Steady since $since';
   return '${change > 0 ? 'Up' : 'Down'} ${_number(change.abs())} since $since';
 }
 
-/// "VO2 max · Fitbit estimate · Good", with the reading's date when it is not today.
+/// "VO2 max · Fitbit estimate · Good", or "VO2 max · Rough estimate" for
+/// the app's own, with the reading's date when it is not today.
 String _fitnessDetail(CardioFitness fitness, DateTime today) => [
   'VO2 max',
-  'Fitbit estimate',
+  if (fitness.estimated) 'Rough estimate' else 'Fitbit estimate',
   ?fitness.level,
   if (fitness.date != civilDate(today)) 'from ${_shortDate(fitness.date)}',
 ].join(' · ');

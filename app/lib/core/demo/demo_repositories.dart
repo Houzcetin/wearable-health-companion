@@ -46,10 +46,14 @@ class DemoProfileRepository implements ProfileRepository {
     displayName: 'Aleksandr Gordeev',
     healthConsentAt: DateTime(2026, 1, 1),
     coachConsentAt: coachConsentSince,
+    birthYear: 1998,
   );
 
   @override
   Future<void> grantHealthConsent(String userId) async {}
+
+  @override
+  Future<void> setBirthYear(String userId, int? year) async {}
 
   @override
   Future<void> grantCoachConsent(String userId) async {}
