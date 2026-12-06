@@ -15,6 +15,7 @@ import '../../data/daily_metrics.dart';
 import '../../data/providers.dart';
 import '../devices/device_battery_bar.dart';
 import '../workouts/ui/workout_today_card.dart';
+import 'domain/cardio_fitness.dart';
 import 'domain/usual.dart';
 
 /// Bumped when the selected Today tab is tapped again.
@@ -365,6 +366,17 @@ class _TodayScreenState extends ConsumerState<TodayScreen>
         onTap: () => context.go('/trends?metric=steps',
           extra: DateTime.now().microsecondsSinceEpoch),
       ),
+      if (latestCardioFitness(rows, today) case final fitness?) ...[
+        const SizedBox(height: AppSpace.m),
+        _MetricCard(
+          key: const Key('cardio-fitness-card'),
+          color: AppColors.points,
+          title: 'Cardio fitness',
+          value: '${_number(fitness.value)} ml/kg/min',
+          comparison: _fitnessChange(fitness),
+          secondary: _fitnessDetail(fitness, today),
+        ),
+      ],
       const SizedBox(height: AppSpace.s),
       if (!connected)
         Row(
@@ -485,12 +497,32 @@ String _comparison(
       ? 'Below your usual range (−${_delta(metric.delta!)} $unit)'
       : 'Above your usual range (+${_delta(metric.delta!)} $unit)',
 };
+String _shortDate(DateTime date) => DateFormat('EEE d MMM', 'en_US').format(date);
+
+/// "Up 1.2 since Mon 9 Nov", "Steady since Mon 9 Nov" or, with one reading,
+/// "Your latest cardio fitness score".
+String _fitnessChange(CardioFitness fitness) {
+  final change = fitness.change;
+  if (change == null) return 'Your latest cardio fitness score';
+  final since = _shortDate(fitness.since!);
+  if (change.abs() < 0.5) return 'Steady since $since';
+  return '${change > 0 ? 'Up' : 'Down'} ${_number(change.abs())} since $since';
+}
+
+/// "VO2 max · Fitbit estimate · Good", with the reading's date when it is not today.
+String _fitnessDetail(CardioFitness fitness, DateTime today) => [
+  'VO2 max',
+  'Fitbit estimate',
+  ?fitness.level,
+  if (fitness.date != civilDate(today)) 'from ${_shortDate(fitness.date)}',
+].join(' · ');
 String _lastSynced(DateTime? timestamp) => timestamp == null
     ? 'Last synced: never'
     : 'Last synced: ${DateFormat('MMM d, h:mm a', 'en_US').format(timestamp.toLocal())}';
 
 class _MetricCard extends StatelessWidget {
   const _MetricCard({
+    super.key,
     required this.color,
     required this.title,
     required this.value,

@@ -38,6 +38,9 @@ List<DailyMetrics> demoRows(DateTime today) {
       activeMin: 25 + ago % 40,
       totalCalories: 2150.0 + ago % 7 * 40,
       exerciseCount: ago % 4 == 0 ? 1 : 0,
+      // Cardio fitness creeps up over the month, like after regular walks.
+      vo2Max: ((41.0 + (demoDays - ago) * 0.04) * 10).round() / 10,
+      cardioFitnessLevel: 'GOOD',
       isDemo: true,
     );
   }

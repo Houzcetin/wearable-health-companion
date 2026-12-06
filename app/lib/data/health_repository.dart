@@ -146,7 +146,8 @@ class SupabaseHealthRepository implements HealthRepository {
         .select(
           'date,sleep_minutes,sleep_efficiency,deep_min,rem_min,light_min,awake_min,'
           'bedtime,wake_time,resting_hr,hrv_ms,spo2_avg,steps,active_zone_min,'
-          'active_min,total_calories,exercise_count,is_demo,updated_at',
+          'active_min,total_calories,exercise_count,vo2_max,cardio_fitness_level,'
+          'is_demo,updated_at',
         )
         .eq('user_id', userId)
         .gte('date', dateKey(civilDate(start)))

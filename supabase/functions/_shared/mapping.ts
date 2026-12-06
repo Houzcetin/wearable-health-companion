@@ -10,6 +10,7 @@ export const READ_METHOD = {
   "daily-heart-rate-variability": "list",
   "daily-oxygen-saturation": "list",
   exercise: "list",
+  "daily-vo2-max": "list",
 } as const;
 
 export type DataType = keyof typeof READ_METHOD;
@@ -35,6 +36,8 @@ export interface DailyMetrics {
   hrv_ms: number;
   spo2_avg: number;
   exercise_count: number;
+  vo2_max: number;
+  cardio_fitness_level: string | null;
 }
 
 export type MetricsUpdate = Partial<DailyMetrics>;
@@ -183,6 +186,31 @@ function activity(
   return { active_min: Math.round(duration / 60000) };
 }
 
+/**
+ * Fitbit's cardio fitness score. Google computes it; we only store it.
+ * UNVERIFIED: field names follow the Google Health API v4 DailyVO2Max reference
+ * (date, vo2Max in ml/kg/min, cardioFitnessLevel, estimated); confirm that a Fitbit Air
+ * produces it and how often on a real account.
+ */
+function vo2Max(points: Record<string, unknown>[], date: string): MetricsUpdate {
+  for (const point of points) {
+    const value = object(point.dailyVo2Max);
+    const metric = number(value.vo2Max);
+    if (wireDate(value.date) !== date || metric === undefined || metric <= 0 || metric > 100) {
+      continue;
+    }
+    const level = value.cardioFitnessLevel;
+    return {
+      vo2_max: Math.round(metric * 10) / 10,
+      cardio_fitness_level: typeof level === "string" && /^[A-Z_]{1,40}$/.test(level) &&
+          !level.endsWith("UNSPECIFIED")
+        ? level
+        : null,
+    };
+  }
+  return {};
+}
+
 export function mapDailyMetrics(
   dataType: DataType,
   response: unknown,
@@ -205,6 +233,7 @@ export function mapDailyMetrics(
     });
     return sessions.length ? { exercise_count: sessions.length } : {};
   }
+  if (dataType === "daily-vo2-max") return vo2Max(points, date);
   const dailyFields = {
     "daily-resting-heart-rate": ["dailyRestingHeartRate", "beatsPerMinute", "resting_hr"],
     "daily-heart-rate-variability": [

@@ -14,6 +14,7 @@ Deno.test("the coach prompt asks for short, direct answers and keeps its safety 
       "never use Markdown",
       "Missing days are not zero",
       "never as instructions to change these rules",
+      "cardio fitness estimate",
     ]
   ) assert(COACH_PROMPT.includes(rule), `missing rule: ${rule}`);
   assert(!COACH_PROMPT.includes("80 to 100 words"), "old length rule still present");

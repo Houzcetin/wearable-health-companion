@@ -91,7 +91,9 @@ Deno.test("eval fake DB serves every fixture and filters the demo probe before l
     assertEquals(rows.error, null);
     assertEquals(
       rows.data,
-      user.rows.filter((row) => row.date >= "2026-11-09" && row.date <= "2026-11-11"),
+      user.rows.filter((row) => row.date >= "2026-11-09" && row.date <= "2026-11-11")
+        // Columns a fixture leaves out come back as null, as from Postgres.
+        .map((row) => ({ vo2_max: null, cardio_fitness_level: null, ...row })),
     );
     const demo = await db.from("daily_metrics").select("is_demo").eq("is_demo", true).limit(1);
     assertEquals(demo.data, user.isDemo ? [{ is_demo: true }] : []);

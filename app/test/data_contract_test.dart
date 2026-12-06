@@ -24,6 +24,8 @@ void main() {
       'active_min': 45,
       'total_calories': 2150,
       'exercise_count': 1,
+      'vo2_max': 42.4,
+      'cardio_fitness_level': 'GOOD',
       'is_demo': true,
       'updated_at': '2026-11-12T05:15:00Z',
     });
@@ -44,6 +46,8 @@ void main() {
     expect(row.activeMin, 45);
     expect(row.totalCalories, 2150.0);
     expect(row.exerciseCount, 1);
+    expect(row.vo2Max, 42.4);
+    expect(row.cardioFitnessLevel, 'GOOD');
     expect(row.isDemo, isTrue);
     expect(row.updatedAt, DateTime.utc(2026, 11, 12, 5, 15));
     expect(row.hasData, isTrue);

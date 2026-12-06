@@ -409,4 +409,30 @@ void main() {
       );
     });
   }
+
+  testWidgets('cardio fitness shows the latest Fitbit VO2 max and its change', (
+    tester,
+  ) async {
+    final rows = [
+      ...history(),
+      DailyMetrics(date: testToday.subtract(const Duration(days: 20)), vo2Max: 40.5),
+      DailyMetrics(
+        date: testToday.subtract(const Duration(days: 2)),
+        vo2Max: 42,
+        cardioFitnessLevel: 'GOOD',
+      ),
+    ];
+    await showToday(tester, FakeHealthRepository(rows: rows));
+    await tester.scrollUntilVisible(find.byKey(const Key('cardio-fitness-card')), 200);
+    expect(find.text('Cardio fitness'), findsOneWidget);
+    expect(find.text('42 ml/kg/min'), findsOneWidget);
+    expect(find.text('Up 1.5 since Fri 23 Oct'), findsOneWidget);
+    expect(find.text('VO2 max · Fitbit estimate · Good · from Tue 10 Nov'), findsOneWidget);
+  });
+
+  testWidgets('cardio fitness stays hidden without a reading', (tester) async {
+    await showToday(tester, FakeHealthRepository(rows: history()));
+    expect(find.byKey(const Key('cardio-fitness-card')), findsNothing);
+    expect(find.text('Cardio fitness'), findsNothing);
+  });
 }
