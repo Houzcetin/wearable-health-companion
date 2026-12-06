@@ -10,6 +10,7 @@ export const METRICS = [
   "deep_min",
   "rem_min",
   "awake_min",
+  "vo2_max",
 ] as const;
 export type Metric = typeof METRICS[number];
 export const DAILY_FIELDS = [
@@ -26,6 +27,8 @@ export const DAILY_FIELDS = [
   "steps",
   "active_zone_min",
   "total_calories",
+  "vo2_max",
+  "cardio_fitness_level",
 ] as const;
 export const DAILY_SELECT = [...DAILY_FIELDS, "is_demo"].join(",");
 export type DailyRow =

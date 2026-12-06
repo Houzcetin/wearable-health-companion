@@ -10,6 +10,7 @@ import resting from "./fixtures/daily-resting-heart-rate.json" with { type: "jso
 import hrv from "./fixtures/daily-heart-rate-variability.json" with { type: "json" };
 import oxygen from "./fixtures/daily-oxygen-saturation.json" with { type: "json" };
 import exercise from "./fixtures/exercise.json" with { type: "json" };
+import vo2 from "./fixtures/daily-vo2-max.json" with { type: "json" };
 import empty from "./fixtures/empty-responses.json" with { type: "json" };
 
 const date = "2026-11-11";
@@ -33,6 +34,7 @@ const cases: [DataType, unknown, Record<string, unknown>][] = [
   ["daily-heart-rate-variability", hrv, { hrv_ms: 47.3 }],
   ["daily-oxygen-saturation", oxygen, { spo2_avg: 97.2 }],
   ["exercise", exercise, { exercise_count: 2 }],
+  ["daily-vo2-max", vo2, { vo2_max: 42.4, cardio_fitness_level: "GOOD" }],
 ];
 
 for (const [type, fixture, expected] of cases) {
@@ -57,7 +59,20 @@ Deno.test("read methods match API_NOTES for every supported type", () => {
     "daily-heart-rate-variability": "list",
     "daily-oxygen-saturation": "list",
     exercise: "list",
+    "daily-vo2-max": "list",
   });
+});
+
+Deno.test("daily-vo2-max drops out-of-range values and unknown fitness levels", () => {
+  const fixture = structuredClone(vo2);
+  fixture.dataPoints[0].dailyVo2Max.cardioFitnessLevel = "CARDIO_FITNESS_LEVEL_UNSPECIFIED";
+  assertEquals(mapDailyMetrics("daily-vo2-max", fixture, date, timeZone), {
+    vo2_max: 42.4,
+    cardio_fitness_level: null,
+  });
+  fixture.dataPoints[0].dailyVo2Max.vo2Max = 140;
+  assertEquals(mapDailyMetrics("daily-vo2-max", fixture, date, timeZone), {});
+  assertEquals(mapDailyMetrics("daily-vo2-max", vo2, "2026-11-10", timeZone), {});
 });
 
 Deno.test("sleep belongs to the wake date across midnight", () => {

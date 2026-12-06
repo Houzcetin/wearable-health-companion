@@ -18,6 +18,8 @@ class DailyMetrics {
     this.activeMin,
     this.totalCalories,
     this.exerciseCount,
+    this.vo2Max,
+    this.cardioFitnessLevel,
     this.isDemo = false,
     this.updatedAt,
   });
@@ -40,6 +42,8 @@ class DailyMetrics {
     activeMin: (json['active_min'] as num?)?.toInt(),
     totalCalories: (json['total_calories'] as num?)?.toDouble(),
     exerciseCount: (json['exercise_count'] as num?)?.toInt(),
+    vo2Max: (json['vo2_max'] as num?)?.toDouble(),
+    cardioFitnessLevel: json['cardio_fitness_level'] as String?,
     isDemo: json['is_demo'] as bool? ?? false,
     updatedAt: _timestamp(json['updated_at']),
   );
@@ -49,6 +53,13 @@ class DailyMetrics {
   final double? sleepEfficiency, restingHr, hrvMs, spo2Avg;
   final int? steps, activeZoneMin, activeMin, exerciseCount;
   final double? totalCalories;
+
+  /// Fitbit's cardio fitness score (VO2 max, ml/kg/min), computed by Google.
+  /// Not every day has one.
+  final double? vo2Max;
+
+  /// Google's level for [vo2Max], such as `GOOD`, when it sends one.
+  final String? cardioFitnessLevel;
   final DateTime? bedtime, wakeTime, updatedAt;
   final bool isDemo;
 
@@ -69,6 +80,7 @@ class DailyMetrics {
     activeMin,
     totalCalories,
     exerciseCount,
+    vo2Max,
   ].any((value) => value != null);
 
   static DateTime? _timestamp(dynamic value) =>

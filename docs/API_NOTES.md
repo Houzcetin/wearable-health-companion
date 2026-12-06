@@ -26,6 +26,7 @@ Sources: https://developers.google.com/health (webhooks, migration/api-specifica
 | `daily-heart-rate-variability` | **list** (no rollup) | hrv_ms |
 | `daily-oxygen-saturation` | **list** (no rollup) | spo2_avg |
 | `exercise` | list (session) | exercise_count (used for the run bonus) |
+| `daily-vo2-max` | **list** (no rollup) | vo2_max, cardio_fitness_level (Fitbit's cardio fitness score, ml/kg/min; UNVERIFIED on a Fitbit Air) |
 
 Methods per type follow developers.google.com/health/data-types (checked 2026-11-11). Resting HR, HRV, SpO2 and activity level support only `list` and `reconcile`, not rollups.
 

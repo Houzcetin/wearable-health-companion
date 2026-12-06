@@ -90,7 +90,7 @@ begin
   ] loop
     update public.profiles set timezone = timezone_input
     where user_id = '00000000-0000-4000-8000-000000000001';
-    assert public.enqueue_recent_sync(2) = 27, 'normalized timezones must enqueue three dates, nine types';
+    assert public.enqueue_recent_sync(2) = 30, 'normalized timezones must enqueue three dates, ten types';
     assert public.enqueue_recent_sync(2) = 0, 'recent sync must remain idempotent';
     delete from public.sync_queue where user_id = '00000000-0000-4000-8000-000000000001';
   end loop;
@@ -103,10 +103,10 @@ where user_id = '00000000-0000-4000-8000-000000000001';
 alter table public.profiles enable trigger profiles_validate_timezone;
 select set_config('request.jwt.claim.sub', '00000000-0000-4000-8000-000000000001', true);
 do $$ begin
-  assert public.enqueue_recent_sync(2) = 27, 'recent sync must enqueue three dates, nine types';
+  assert public.enqueue_recent_sync(2) = 30, 'recent sync must enqueue three dates, ten types';
   assert public.enqueue_recent_sync(2) = 0, 'recent sync must be idempotent';
-  assert public.enqueue_backfill('00000000-0000-4000-8000-000000000001', 3) = 9;
-  assert public.request_sync(4) = 9;
+  assert public.enqueue_backfill('00000000-0000-4000-8000-000000000001', 3) = 10;
+  assert public.request_sync(4) = 10;
   assert public.seed_demo_metrics('00000000-0000-4000-8000-000000000001', 2) = 2;
   assert (select count(*) from public.get_friend_board()) = 1;
 end $$;
