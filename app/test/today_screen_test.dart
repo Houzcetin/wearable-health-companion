@@ -18,8 +18,9 @@ import 'support/stage5_harness.dart';
 void main() {
   Future<void> showToday(
     WidgetTester tester,
-    FakeHealthRepository health,
-  ) async {
+    FakeHealthRepository health, {
+    int? birthYear,
+  }) async {
     final auth = FakeAuthRepository();
     addTearDown(auth.close);
     await tester.pumpWidget(
@@ -27,7 +28,9 @@ void main() {
         overrides: [
           backendConfiguredProvider.overrideWithValue(true),
           authRepositoryProvider.overrideWithValue(auth),
-          profileRepositoryProvider.overrideWithValue(FakeProfileRepository()),
+          profileRepositoryProvider.overrideWithValue(
+            FakeProfileRepository(birthYear: birthYear),
+          ),
           healthRepositoryProvider.overrideWithValue(health),
           todayDateProvider.overrideWithValue(testToday),
         ],
@@ -430,9 +433,23 @@ void main() {
     expect(find.text('VO2 max · Fitbit estimate · Good · from Tue 10 Nov'), findsOneWidget);
   });
 
-  testWidgets('cardio fitness stays hidden without a reading', (tester) async {
+  testWidgets('without Fitbit, a birth year gives a rough estimate', (tester) async {
+    await showToday(tester, FakeHealthRepository(rows: history()), birthYear: 1996);
+    await tester.scrollUntilVisible(find.byKey(const Key('cardio-fitness-card')), 200);
+    // Age 30, median resting heart rate 60: 15.3 × 187 / 60 = 47.7.
+    expect(find.text('48 ml/kg/min'), findsOneWidget);
+    expect(find.text('From your resting heart rate and age'), findsOneWidget);
+    expect(find.text('VO2 max · Rough estimate'), findsOneWidget);
+  });
+
+  testWidgets('without Fitbit or a birth year, the card asks for one', (tester) async {
     await showToday(tester, FakeHealthRepository(rows: history()));
+    await tester.scrollUntilVisible(find.byKey(const Key('cardio-fitness-card')), 200);
+    expect(find.text('Add your birth year to see an estimate'), findsOneWidget);
+  });
+
+  testWidgets('cardio fitness stays hidden without heart rate data', (tester) async {
+    await showToday(tester, FakeHealthRepository(rows: []), birthYear: 1996);
     expect(find.byKey(const Key('cardio-fitness-card')), findsNothing);
-    expect(find.text('Cardio fitness'), findsNothing);
   });
 }

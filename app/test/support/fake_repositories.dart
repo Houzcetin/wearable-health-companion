@@ -43,8 +43,14 @@ class FakeAuthRepository implements AuthRepository {
 }
 
 class FakeProfileRepository implements ProfileRepository {
-  FakeProfileRepository({this.consented = true, this.coachConsented = false});
+  FakeProfileRepository({
+    this.consented = true,
+    this.coachConsented = false,
+    this.birthYear,
+  });
   bool consented, coachConsented;
+  int? birthYear;
+  final birthYearUpdates = <int?>[];
   int coachGrants = 0;
   int grants = 0;
   int fetches = 0;
@@ -58,7 +64,14 @@ class FakeProfileRepository implements ProfileRepository {
       timezone: 'Europe/Istanbul',
       healthConsentAt: consented ? DateTime(2026, 11, 1) : null,
       coachConsentAt: coachConsented ? coachConsentSince : null,
+      birthYear: birthYear,
     );
+  }
+
+  @override
+  Future<void> setBirthYear(String userId, int? year) async {
+    birthYearUpdates.add(year);
+    birthYear = year;
   }
 
   @override

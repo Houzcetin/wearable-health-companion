@@ -40,6 +40,7 @@ void main() {
     final health = FakeHealthRepository()..exportCompleter = Completer<String>();
     await startStage5(tester, screen: const SettingsScreen(), health: health);
     await tester.ensureVisible(find.text('Export my data'));
+    await tester.pump();
     await tester.tap(find.text('Export my data'));
     await tester.pump();
     expect(find.text('Exporting your data…'), findsOneWidget);
@@ -139,5 +140,28 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Could not delete your health data. Please try again.'), findsOneWidget);
     expect(auth.signOuts, 0);
+  });
+
+  testWidgets('birth year can be saved, rejected when out of range, and removed', (tester) async {
+    final profile = FakeProfileRepository(coachConsented: true);
+    await startStage5(tester, screen: const SettingsScreen(), profile: profile);
+    await tapAction(tester, 'Birth year');
+    await tester.enterText(find.byKey(const Key('birth-year-field')), '1890');
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
+    expect(find.text('Enter a year between 1900 and 2015.'), findsOneWidget);
+    expect(profile.birthYearUpdates, isEmpty);
+
+    await tester.enterText(find.byKey(const Key('birth-year-field')), '1996');
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
+    expect(profile.birthYearUpdates, [1996]);
+    expect(find.text('Birth year: 1996'), findsOneWidget);
+
+    await tapAction(tester, 'Birth year: 1996');
+    await tester.tap(find.text('Remove'));
+    await tester.pumpAndSettle();
+    expect(profile.birthYearUpdates, [1996, null]);
+    expect(find.text('Birth year'), findsOneWidget);
   });
 }

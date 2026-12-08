@@ -42,4 +42,44 @@ void main() {
     expect(fitnessLevelText('<b>'), isNull);
     expect(fitnessLevelText(null), isNull);
   });
+
+  group('estimate', () {
+    DailyMetrics heart(int daysAgo, double? bpm) =>
+        DailyMetrics(date: DateTime(2026, 11, 30 - daysAgo), restingHr: bpm);
+
+    test('needs a birth year, a sensible age and three recent days', () {
+      final rows = [heart(0, 60), heart(1, 60), heart(2, 60)];
+      expect(estimateCardioFitness(rows, today, null), isNull);
+      expect(estimateCardioFitness(rows, today, 2020), isNull);
+      expect(estimateCardioFitness(rows.take(2).toList(), today, 1996), isNull);
+      expect(estimateCardioFitness([heart(8, 60), heart(9, 60), heart(10, 60)], today, 1996), isNull);
+    });
+
+    test('uses 15.3 × (208 − 0.7 × age) ÷ median resting heart rate', () {
+      // Age 30: HRmax 187; median of 58, 60, 70 is 60; 15.3 × 187 / 60 = 47.7.
+      final fitness = estimateCardioFitness(
+        [heart(0, 70), heart(1, 60), heart(2, 58), heart(3, null)],
+        today,
+        1996,
+      )!;
+      expect(fitness.value, 48);
+      expect(fitness.estimated, isTrue);
+      expect(fitness.date, DateTime.utc(2026, 11, 30));
+      expect(fitness.change, isNull);
+    });
+
+    test('compares with the estimate two weeks earlier', () {
+      final fitness = estimateCardioFitness(
+        [
+          for (var d = 14; d <= 16; d++) heart(d, 66),
+          for (var d = 0; d <= 2; d++) heart(d, 60),
+        ],
+        today,
+        1996,
+      )!;
+      // 15.3 × 187 / 66 = 43.4 -> 43; now 48.
+      expect(fitness.change, 5);
+      expect(fitness.since, DateTime.utc(2026, 11, 16));
+    });
+  });
 }

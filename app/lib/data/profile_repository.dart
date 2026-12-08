@@ -14,6 +14,7 @@ class Profile {
     this.displayName,
     this.healthConsentAt,
     this.coachConsentAt,
+    this.birthYear,
   });
   factory Profile.fromJson(Map<String, dynamic> json) => Profile(
     userId: json['user_id'] as String,
@@ -25,11 +26,15 @@ class Profile {
     coachConsentAt: json['coach_consent_at'] == null
         ? null
         : DateTime.parse(json['coach_consent_at'] as String),
+    birthYear: (json['birth_year'] as num?)?.toInt(),
   );
   final String userId;
   final String timezone;
   final String? displayName;
   final DateTime? healthConsentAt, coachConsentAt;
+
+  /// Optional; only used to estimate cardio fitness when Fitbit has no value.
+  final int? birthYear;
 
   /// Coach consent that covers the current provider.
   bool get hasCoachConsent =>
@@ -42,7 +47,13 @@ abstract class ProfileRepository {
   Future<Profile> fetchProfile(String userId);
   Future<void> grantHealthConsent(String userId);
   Future<void> grantCoachConsent(String userId);
+
+  /// Sets or, with null, clears the optional birth year.
+  Future<void> setBirthYear(String userId, int? year);
 }
+
+/// Birth years the database accepts (people aged about 11 to 126).
+const minBirthYear = 1900, maxBirthYear = 2015;
 
 class SupabaseProfileRepository implements ProfileRepository {
   SupabaseProfileRepository(
@@ -60,7 +71,8 @@ class SupabaseProfileRepository implements ProfileRepository {
     final row = await _client
         .from('profiles')
         .select(
-          'user_id,display_name,timezone,health_consent_at,coach_consent_at',
+          'user_id,display_name,timezone,health_consent_at,coach_consent_at,'
+          'birth_year',
         )
         .eq('user_id', userId)
         .single();
@@ -88,4 +100,15 @@ class SupabaseProfileRepository implements ProfileRepository {
   Future<void> grantCoachConsent(String userId) => _client
       .from('consent_events')
       .insert({'user_id': userId, 'kind': 'ai_coach', 'granted': true});
+
+  @override
+  Future<void> setBirthYear(String userId, int? year) async {
+    if (year != null && (year < minBirthYear || year > maxBirthYear)) {
+      throw ArgumentError.value(year, 'year');
+    }
+    await _client
+        .from('profiles')
+        .update({'birth_year': year})
+        .eq('user_id', userId);
+  }
 }
