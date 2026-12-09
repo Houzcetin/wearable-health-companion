@@ -122,6 +122,11 @@ Deno.test("export projects identity and connection fields, scopes every table an
   assertEquals(body.friendships, [{ id: 1 }, { id: 1 }]);
   assertEquals(body.friend_invites, [{ id: 1 }]);
   assertEquals([body.high_fives_sent, body.high_fives_received], [[{ id: 1 }], [{ id: 1 }]]);
+  // Challenges: the user's memberships, each with its challenge embedded.
+  assertEquals(body.challenges, [{ id: 1 }]);
+  const members = queries.find((url) => url.pathname.endsWith("challenge_members"))!;
+  assertEquals(members.searchParams.get("select"), "*,challenge:challenges(*)");
+  assertEquals(members.searchParams.get("order"), "joined_at.asc,challenge_id.asc");
   assertEquals(
     queries.find((url) => url.pathname.endsWith("point_events"))?.searchParams.get("order"),
     "date.asc,id.asc",
@@ -151,7 +156,7 @@ Deno.test("export returns null for an absent connection and requires a session",
   assertEquals(body.health_connection, null);
   assertEquals(body.workouts, []);
   assertEquals([body.character, body.daily_rings, body.point_events], [null, [], []]);
-  assertEquals([body.friendships, body.high_fives_sent], [[], []]);
+  assertEquals([body.friendships, body.high_fives_sent, body.challenges], [[], [], []]);
   assertEquals(
     (await handler(request(), { userId: () => Promise.reject(new HttpError(401, "unauthorized")) }))
       .status,

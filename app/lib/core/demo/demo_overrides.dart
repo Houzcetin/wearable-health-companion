@@ -14,9 +14,14 @@ import 'demo_repositories.dart';
 
 /// Replaces the backend with built-in sample data. No request leaves the app.
 /// Used only when `Env.demoMode` is true; nothing else changes.
-List<Override> demoOverrides() {
+///
+/// [clock], when given, drives the demo workouts. Tests pass a fixed time:
+/// just after midnight the demo walk has not ended yet, so there is nothing
+/// to confirm. Without it, the workout clock keeps its own default.
+List<Override> demoOverrides({DateTime Function()? clock}) {
+  final now = clock ?? DateTime.now;
   final auth = DemoAuthRepository();
-  final history = DemoMotionHistory(DateTime.now);
+  final history = DemoMotionHistory(now);
   return [
     demoModeProvider.overrideWithValue(true),
     backendConfiguredProvider.overrideWithValue(true),
@@ -30,13 +35,14 @@ List<Override> demoOverrides() {
     friendsRepositoryProvider.overrideWithValue(DemoFriendsRepository()),
     challengesRepositoryProvider.overrideWithValue(DemoChallengesRepository()),
     motionHistorySourceProvider.overrideWithValue(history),
+    if (clock != null) workoutClockProvider.overrideWithValue(clock),
     workoutRepositoryProvider.overrideWith((ref) {
       final repository = InMemoryWorkoutRepository();
       ref.onDispose(repository.dispose);
       // One workout from earlier today, so "Today's workouts" is not empty.
-      final now = DateTime.now();
-      final day = DateTime(now.year, now.month, now.day);
-      var start = now.subtract(const Duration(hours: 6));
+      final at = now();
+      final day = DateTime(at.year, at.month, at.day);
+      var start = at.subtract(const Duration(hours: 6));
       if (start.isBefore(day)) start = day;
       final end = start.add(const Duration(minutes: 30));
       repository.save(

@@ -11,6 +11,12 @@ import 'dart:io';
 import 'package:wearable_companion/data/providers.dart';
 import 'package:wearable_companion/main.dart';
 
+/// Today at 12:00, so the demo walk has ended whatever time the tests run.
+DateTime _midday() {
+  final now = DateTime.now();
+  return DateTime(now.year, now.month, now.day, 12);
+}
+
 /// Demo mode is the same app with sample-data repositories. These tests build
 /// the real app with `demoOverrides()` and check that every tab opens full.
 void main() {
@@ -21,7 +27,7 @@ void main() {
     addTearDown(tester.view.resetDevicePixelRatio);
     await tester.pumpWidget(
       ProviderScope(
-        overrides: demoOverrides(),
+        overrides: demoOverrides(clock: _midday),
         child: const HealthCompanionApp(),
       ),
     );
