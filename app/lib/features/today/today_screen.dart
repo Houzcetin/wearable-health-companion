@@ -17,6 +17,7 @@ import '../devices/device_battery_bar.dart';
 import '../workouts/ui/workout_today_card.dart';
 import 'domain/cardio_fitness.dart';
 import 'domain/usual.dart';
+import 'widgets/sleep_stages.dart';
 
 /// Bumped when the selected Today tab is tapped again.
 final todayScrollToTopProvider = NotifierProvider<ScrollToTopRequest, int>(
@@ -367,6 +368,7 @@ class _TodayScreenState extends ConsumerState<TodayScreen>
             : _duration(current!.sleepMinutes!),
         comparison: _comparison(summary.sleep, 'min'),
         metric: summary.sleep,
+        footer: current == null ? null : SleepStagesView(night: current),
         onTap: () => context.go('/trends?metric=sleep',
           extra: DateTime.now().microsecondsSinceEpoch),
       ),
@@ -558,12 +560,16 @@ class _MetricCard extends StatelessWidget {
     required this.comparison,
     this.secondary,
     this.metric,
+    this.footer,
     this.onTap,
   });
   final Color color;
   final String title, value, comparison;
   final String? secondary;
   final MetricComparison? metric;
+
+  /// Extra detail at the bottom of the card, such as sleep stages.
+  final Widget? footer;
   final VoidCallback? onTap;
 
   @override
@@ -640,6 +646,7 @@ class _MetricCard extends StatelessWidget {
               ),
             ),
           ],
+          ?footer,
         ],
       ),
     );

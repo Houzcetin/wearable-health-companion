@@ -26,6 +26,9 @@ void main() {
       'exercise_count': 1,
       'vo2_max': 42.4,
       'cardio_fitness_level': 'GOOD',
+      'sleep_stages': [
+        {'start': '2026-11-11T21:30:00Z', 'end': '2026-11-12T00:00:00Z', 'stage': 'deep'},
+      ],
       'is_demo': true,
       'updated_at': '2026-11-12T05:15:00Z',
     });
@@ -48,6 +51,8 @@ void main() {
     expect(row.exerciseCount, 1);
     expect(row.vo2Max, 42.4);
     expect(row.cardioFitnessLevel, 'GOOD');
+    expect(row.sleepStages!.single.stage, SleepStage.deep);
+    expect(row.sleepStages!.single.end, DateTime.utc(2026, 11, 12));
     expect(row.isDemo, isTrue);
     expect(row.updatedAt, DateTime.utc(2026, 11, 12, 5, 15));
     expect(row.hasData, isTrue);

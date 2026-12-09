@@ -20,16 +20,23 @@ List<DailyMetrics> demoRows(DateTime today) {
     final sleep = ago == 0 ? 385 : shortOrLong[ago] ?? 375 + (ago * 37) % 150;
     final steps = ago == 0 ? 8900 : 6500 + (ago * 911) % 4500;
     final heart = ago == 0 ? 61.0 : 58.0 + (ago * 3) % 5;
+    final bedtime = DateTime(date.year, date.month, date.day - 1, 23, 10 + ago % 40);
+    final stages = demoSleepStages(bedtime, sleep, awake: 30 + ago % 4 * 6);
+    int minutes(SleepStage stage) => stages
+        .where((s) => s.stage == stage)
+        .fold(0, (sum, s) => sum + s.duration.inMinutes);
+    final awake = minutes(SleepStage.awake);
     return DailyMetrics(
       date: date,
       sleepMinutes: sleep,
-      sleepEfficiency: 88.0 + ago % 6,
-      deepMin: (sleep * 0.16).round(),
-      remMin: (sleep * 0.22).round(),
-      lightMin: (sleep * 0.5).round(),
-      awakeMin: (sleep * 0.12).round(),
-      bedtime: DateTime(date.year, date.month, date.day - 1, 23, 10 + ago % 40),
-      wakeTime: DateTime(date.year, date.month, date.day, 6, 40 + ago % 25),
+      sleepEfficiency: (sleep / (sleep + awake) * 1000).round() / 10,
+      deepMin: minutes(SleepStage.deep),
+      remMin: minutes(SleepStage.rem),
+      lightMin: minutes(SleepStage.light),
+      awakeMin: awake,
+      bedtime: bedtime,
+      wakeTime: stages.last.end,
+      sleepStages: stages,
       restingHr: heart,
       hrvMs: 38.0 + ago % 9,
       spo2Avg: 96.0 + ago % 3 * 0.5,
@@ -46,6 +53,43 @@ List<DailyMetrics> demoRows(DateTime today) {
   }
 
   return [for (var ago = demoDays; ago >= 0; ago--) row(ago)];
+}
+
+/// A plausible night from [bedtime]: [asleep] minutes in five cycles, deep
+/// sleep early and REM late, with [awake] minutes split between falling
+/// asleep, brief wake-ups between cycles and waking up.
+List<SleepSegment> demoSleepStages(DateTime bedtime, int asleep, {required int awake}) {
+  const deepShare = [0.34, 0.26, 0.14, 0.06, 0.0];
+  const remShare = [0.08, 0.16, 0.24, 0.3, 0.36];
+  final cycle = asleep / deepShare.length;
+  final segments = <SleepSegment>[];
+  var at = bedtime;
+  void add(SleepStage stage, int minutes) {
+    if (minutes <= 0) return;
+    final end = at.add(Duration(minutes: minutes));
+    segments.add(SleepSegment(start: at, end: end, stage: stage));
+    at = end;
+  }
+
+  final fallingAsleep = (awake * 0.4).round();
+  final between = ((awake - fallingAsleep) * 0.6 / (deepShare.length - 1)).floor();
+  add(SleepStage.awake, fallingAsleep);
+  var used = 0;
+  for (var i = 0; i < deepShare.length; i++) {
+    final last = i == deepShare.length - 1;
+    final length = last ? asleep - used : cycle.round();
+    final deep = (length * deepShare[i]).round();
+    final rem = (length * remShare[i]).round();
+    final light = length - deep - rem;
+    add(SleepStage.light, light ~/ 2);
+    add(SleepStage.deep, deep);
+    add(SleepStage.light, light - light ~/ 2);
+    add(SleepStage.rem, rem);
+    used += length;
+    if (!last) add(SleepStage.awake, between);
+  }
+  add(SleepStage.awake, awake - fallingAsleep - between * (deepShare.length - 1));
+  return segments;
 }
 
 String _dateKey(DateTime d) =>

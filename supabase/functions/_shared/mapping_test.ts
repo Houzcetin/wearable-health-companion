@@ -25,6 +25,11 @@ const cases: [DataType, unknown, Record<string, unknown>][] = [
     awake_min: 30,
     bedtime: "2026-11-10T20:00:00.000Z",
     wake_time: "2026-11-11T04:00:00.000Z",
+    sleep_stages: sleep.dataPoints[0].sleep.stages.map((s) => ({
+      start: new Date(s.startTime).toISOString(),
+      end: new Date(s.endTime).toISOString(),
+      stage: s.type.toLowerCase(),
+    })),
   }],
   ["steps", steps, { steps: 8432 }],
   ["active-zone-minutes", azm, { active_zone_min: 36 }],
@@ -120,7 +125,42 @@ Deno.test("classic sleep does not invent absent stage minutes or efficiency", ()
     sleep_minutes: 420,
     bedtime: "2026-11-10T20:00:00.000Z",
     wake_time: "2026-11-11T04:00:00.000Z",
+    sleep_stages: null,
   });
+});
+
+Deno.test("sleep stages become a sorted timeline whose minutes match the summary", () => {
+  const fixture = structuredClone(sleep);
+  fixture.dataPoints[0].sleep.stages.reverse();
+  const stages = mapDailyMetrics("sleep", fixture, date, timeZone).sleep_stages!;
+  assertEquals(stages.length, 14);
+  assertEquals(stages[0], {
+    start: "2026-11-10T20:00:00.000Z",
+    end: "2026-11-10T20:10:00.000Z",
+    stage: "awake",
+  });
+  assertEquals(stages[13].end, "2026-11-11T04:00:00.000Z");
+  const minutes: Record<string, number> = {};
+  for (const s of stages) {
+    minutes[s.stage] = (minutes[s.stage] ?? 0) + (Date.parse(s.end) - Date.parse(s.start)) / 60000;
+  }
+  assertEquals(minutes, { awake: 30, light: 260, deep: 90, rem: 100 });
+});
+
+Deno.test("an unreadable or classic stage list gives no timeline instead of one with holes", () => {
+  const broken = [
+    (s: Record<string, unknown>) => (s.type = "ASLEEP"),
+    (s: Record<string, unknown>) => (s.type = "DREAMING"),
+    (s: Record<string, unknown>) => (s.endTime = s.startTime),
+    (s: Record<string, unknown>) => (s.startTime = "yesterday"),
+  ];
+  for (const breakIt of broken) {
+    const fixture = structuredClone(sleep);
+    breakIt(fixture.dataPoints[0].sleep.stages[3] as Record<string, unknown>);
+    const result = mapDailyMetrics("sleep", fixture, date, timeZone);
+    assertEquals(result.sleep_stages, null);
+    assertEquals(result.deep_min, 90);
+  }
 });
 
 Deno.test("explicit zero is data; null, missing, invalid and other-date values are not", () => {
