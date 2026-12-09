@@ -38,7 +38,17 @@ export interface DailyMetrics {
   exercise_count: number;
   vo2_max: number;
   cardio_fitness_level: string | null;
+  sleep_stages: SleepSegment[] | null;
 }
+
+export interface SleepSegment {
+  start: string;
+  end: string;
+  stage: "deep" | "light" | "rem" | "awake";
+}
+
+/** At most this many segments are kept for one night (the column allows 400). */
+const MAX_SLEEP_SEGMENTS = 400;
 
 export type MetricsUpdate = Partial<DailyMetrics>;
 
@@ -141,7 +151,41 @@ function sleep(points: Record<string, unknown>[], date: string, timeZone: string
   }
   const awake = number(summary.minutesAwake);
   if (awake !== undefined) result.awake_min = Math.round(awake);
+  // Null, not absent, so a re-synced night without stages clears an old timeline.
+  result.sleep_stages = sleepSegments(session);
   return result;
+}
+
+/**
+ * The stage timeline from `sleep.stages`, in time order, or null when there is none.
+ * UNVERIFIED: the reference documents `stages`, but no real `list` response has shown it yet.
+ * Classic sleep (ASLEEP, RESTLESS) and unknown types are left out; a night where
+ * any segment is unreadable gets no timeline rather than one with holes.
+ */
+function sleepSegments(session: Record<string, unknown>): SleepSegment[] | null {
+  const stageTypes: Record<string, SleepSegment["stage"]> = {
+    DEEP: "deep",
+    LIGHT: "light",
+    REM: "rem",
+    AWAKE: "awake",
+  };
+  const raw = array(session.stages);
+  if (!raw.length || raw.length > MAX_SLEEP_SEGMENTS) return null;
+  const segments: (SleepSegment & { from: number })[] = [];
+  for (const item of raw) {
+    const stage = typeof item.type === "string" ? stageTypes[item.type] : undefined;
+    const from = instant(item.startTime);
+    const to = instant(item.endTime);
+    if (!stage || from === undefined || to === undefined || to <= from) return null;
+    segments.push({
+      start: new Date(from).toISOString(),
+      end: new Date(to).toISOString(),
+      stage,
+      from,
+    });
+  }
+  segments.sort((a, b) => a.from - b.from);
+  return segments.map(({ start, end, stage }) => ({ start, end, stage }));
 }
 
 function activity(

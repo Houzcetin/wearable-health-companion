@@ -20,6 +20,7 @@ class DailyMetrics {
     this.exerciseCount,
     this.vo2Max,
     this.cardioFitnessLevel,
+    this.sleepStages,
     this.isDemo = false,
     this.updatedAt,
   });
@@ -44,6 +45,7 @@ class DailyMetrics {
     exerciseCount: (json['exercise_count'] as num?)?.toInt(),
     vo2Max: (json['vo2_max'] as num?)?.toDouble(),
     cardioFitnessLevel: json['cardio_fitness_level'] as String?,
+    sleepStages: SleepSegment.listFromJson(json['sleep_stages']),
     isDemo: json['is_demo'] as bool? ?? false,
     updatedAt: _timestamp(json['updated_at']),
   );
@@ -60,6 +62,9 @@ class DailyMetrics {
 
   /// Google's level for [vo2Max], such as `GOOD`, when it sends one.
   final String? cardioFitnessLevel;
+
+  /// The night's stages in time order, or null when Google sent no timeline.
+  final List<SleepSegment>? sleepStages;
   final DateTime? bedtime, wakeTime, updatedAt;
   final bool isDemo;
 
@@ -85,6 +90,33 @@ class DailyMetrics {
 
   static DateTime? _timestamp(dynamic value) =>
       value == null ? null : DateTime.parse(value as String);
+}
+
+enum SleepStage { deep, light, rem, awake }
+
+/// One stretch of the night spent in one [SleepStage].
+class SleepSegment {
+  const SleepSegment({required this.start, required this.end, required this.stage});
+
+  final DateTime start, end;
+  final SleepStage stage;
+
+  Duration get duration => end.difference(start);
+
+  /// Null unless every item reads cleanly, so a damaged list shows no timeline.
+  static List<SleepSegment>? listFromJson(dynamic value) {
+    if (value is! List || value.isEmpty) return null;
+    final segments = <SleepSegment>[];
+    for (final item in value) {
+      if (item is! Map) return null;
+      final start = DateTime.tryParse('${item['start']}');
+      final end = DateTime.tryParse('${item['end']}');
+      final stage = SleepStage.values.asNameMap()[item['stage']];
+      if (start == null || end == null || stage == null || !end.isAfter(start)) return null;
+      segments.add(SleepSegment(start: start, end: end, stage: stage));
+    }
+    return segments..sort((a, b) => a.start.compareTo(b.start));
+  }
 }
 
 /// Use UTC constructors only for civil-date arithmetic, avoiding DST shifts.

@@ -17,7 +17,7 @@ Sources: https://developers.google.com/health (webhooks, migration/api-specifica
 ## Data types → `daily_metrics` columns
 | Google `dataType` | Read via | Our column(s) |
 |---|---|---|
-| `sleep` | list (session) | sleep_minutes, sleep_efficiency, deep/rem/light/awake_min, bedtime, wake_time |
+| `sleep` | list (session) | sleep_minutes, sleep_efficiency, deep/rem/light/awake_min, bedtime, wake_time, sleep_stages (the `sleep.stages` timeline; UNVERIFIED that `list` returns it, Google's guide reads history with `reconcile`) |
 | `steps` | dailyRollUp | steps |
 | `active-zone-minutes` | dailyRollUp | active_zone_min |
 | `activity-level` | **list** (no rollup) | active_min (moderately + very active) |
