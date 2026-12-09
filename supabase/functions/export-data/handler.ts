@@ -29,14 +29,16 @@ export async function handler(req: Request, deps: Dependencies = {}): Promise<Re
       order: string,
       secondaryOrder?: string,
       column = "user_id",
+      select = "*",
     ) => {
       const all: Record<string, unknown>[] = [];
       for (let offset = 0;; offset += 1000) {
-        let query = db.from(table).select("*").eq(column, userId).order(order);
+        let query = db.from(table).select(select).eq(column, userId).order(order);
         if (secondaryOrder) query = query.order(secondaryOrder);
         const result = await query.range(offset, offset + 999);
         check(result.error);
-        const page = (result.data ?? []) as Record<string, unknown>[];
+        // A select chosen at run time is untyped, so the rows are cast like "*" rows.
+        const page = (result.data ?? []) as unknown as Record<string, unknown>[];
         all.push(...page);
         if (page.length < 1000) return all;
       }
@@ -59,6 +61,7 @@ export async function handler(req: Request, deps: Dependencies = {}): Promise<Re
       invites,
       highFivesSent,
       highFivesReceived,
+      challenges,
     ] = await Promise
       .all([
         db.auth.admin.getUserById(userId),
@@ -79,6 +82,14 @@ export async function handler(req: Request, deps: Dependencies = {}): Promise<Re
         rows("friend_invites", "created_at", "code", "inviter_id"),
         rows("high_fives", "date", "to_user", "from_user"),
         rows("high_fives", "date", "from_user", "to_user"),
+        // The user's own place in each challenge, with the challenge itself.
+        rows(
+          "challenge_members",
+          "joined_at",
+          "challenge_id",
+          "user_id",
+          "*, challenge:challenges(*)",
+        ),
       ]);
     check(user.error);
     check(profile.error);
@@ -111,6 +122,7 @@ export async function handler(req: Request, deps: Dependencies = {}): Promise<Re
       friend_invites: invites,
       high_fives_sent: highFivesSent,
       high_fives_received: highFivesReceived,
+      challenges,
     });
   } catch (error) {
     return errorResponse(error);
