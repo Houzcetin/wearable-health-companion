@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/screenshots/readme/banner.png" alt="Wearable Health Companion: see what changed from your usual in 10 seconds" width="100%">
+  <img src="docs/screenshots/readme/banner.png" alt="Nazir: see what changed from your usual in 10 seconds" width="100%">
 </p>
 
 <p align="center">
@@ -11,7 +11,7 @@
 </p>
 
 <p align="center">
-  <b>A companion app for the Fitbit Air.</b><br>
+  <b>Nazir is a companion app for the Fitbit Air.</b><br>
   It reads sleep, heart rate and activity through the official Google Health API, shows what changed from your usual on one screen, and has an AI coach that explains changes using your own numbers.
 </p>
 
@@ -22,6 +22,8 @@
   &nbsp;·&nbsp;
   <a href="docs/USER_GUIDE.md">User guide</a>
 </p>
+
+<p align="center"><sub>The name blends <i>nabız</i> (pulse) and <i>nazar</i>, the blue bead that watches over you. Logo files are in <a href="docs/brand/nazir/">docs/brand/nazir</a>.</sub></p>
 
 <p align="center"><sub>Semester project 15 · Gen-AI / Mechatronics Lab · Fall 2026</sub></p>
 
