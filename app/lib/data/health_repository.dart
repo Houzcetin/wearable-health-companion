@@ -134,7 +134,9 @@ class SupabaseHealthRepository implements HealthRepository {
     DateTime today,
   ) async {
     final end = civilDate(today);
-    return fetchRange(userId, end.subtract(const Duration(days: 28)), end);
+    // 28 days for the usual range, plus 7 so the multi-day load check can
+    // judge each of the last seven days against its own 28 days.
+    return fetchRange(userId, end.subtract(const Duration(days: 35)), end);
   }
 
   @override

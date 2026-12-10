@@ -49,7 +49,8 @@ void main() {
     await showToday(tester, FakeHealthRepository(rows: history()));
     expect(find.text('You slept 52 min less than typical.'), findsOneWidget);
     expect(find.text('6 h 38 min'), findsOneWidget);
-    expect(find.text('64 bpm'), findsOneWidget);
+    expect(find.descendant(of: find.byKey(const Key('metric-card-heart')),
+      matching: find.text('64 bpm')), findsOneWidget);
     expect(find.text('9,000 steps'), findsOneWidget);
     expect(find.textContaining('HRV 42 ms'), findsOneWidget);
     expect(find.text('24 active zone min'), findsOneWidget);
@@ -377,9 +378,11 @@ void main() {
   }.entries) {
     testWidgets('tapping ${metric.key} opens its Week trend', (tester) async {
       final container = await startStage5(tester);
-      await tester.ensureVisible(find.text(metric.key));
+      final card = find.byKey(Key(
+        'metric-card-${metric.value == 'steps' ? 'activity' : metric.value}'));
+      await tester.ensureVisible(card);
       await tester.pumpAndSettle();
-      await tester.tap(find.text(metric.key));
+      await tester.tap(find.descendant(of: card, matching: find.text(metric.key)));
       await tester.pumpAndSettle();
       final uri = container
           .read(routerProvider)

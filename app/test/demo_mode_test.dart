@@ -46,9 +46,9 @@ void main() {
     await openDemo(tester);
     expect(find.text('Demo data'), findsNothing);
     expect(find.textContaining('You slept'), findsOneWidget);
-    expect(find.text('Sleep'), findsOneWidget);
-    expect(find.text('Heart'), findsOneWidget);
-    expect(find.text('Activity'), findsOneWidget);
+    expect(find.byKey(const Key('metric-card-sleep')), findsOneWidget);
+    expect(find.byKey(const Key('metric-card-heart')), findsOneWidget);
+    expect(find.byKey(const Key('metric-card-activity')), findsOneWidget);
     expect(find.textContaining('Last synced'), findsOneWidget);
     expect(find.byKey(const Key('device-battery-pill')), findsOneWidget);
     expect(find.text('72%'), findsOneWidget);
