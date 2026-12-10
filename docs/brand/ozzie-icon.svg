@@ -1,33 +1,14 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
-  <title>Wearable Health Companion: Ozzie icon</title>
-  <defs>
-    <clipPath id="inner"><circle cx="256" cy="262" r="168"/></clipPath>
-  </defs>
+  <title>Wearable Health Companion icon</title>
   <rect width="512" height="512" rx="116" fill="#0B1638"/>
-  <!-- activity ring: track + almost-closed volt ring -->
-  <circle cx="256" cy="262" r="196" fill="none" stroke="#1B2C5E" stroke-width="30"/>
-  <circle cx="256" cy="262" r="196" fill="none" stroke="#D9F24B" stroke-width="30" stroke-linecap="round"
-          stroke-dasharray="1010 1232" transform="rotate(-90 256 262)"/>
-  <circle cx="256" cy="262" r="168" fill="#10214F"/>
-  <!-- Ozzie bust, drawn in his 120x150 design box -->
-  <g clip-path="url(#inner)">
-    <g transform="translate(256 236) scale(3.6) translate(-60 -40)">
-      <!-- shoulders + shirt -->
-      <path d="M22 96q0-26 38-26t38 26v20H22z" fill="#2F6F62"/>
-      <path d="M52 69l8 13 8-13" fill="none" stroke="#C2534D" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>
-      <circle cx="60" cy="88" r="7" fill="#E0A030" stroke="#B37712" stroke-width="1.6"/>
-      <rect x="55" y="60" width="10" height="9" fill="#D9A47D"/>
-      <!-- head -->
-      <circle cx="34" cy="42" r="5" fill="#D9A47D"/>
-      <circle cx="86" cy="42" r="5" fill="#D9A47D"/>
-      <circle cx="60" cy="40" r="26" fill="#E9B994"/>
-      <path d="M34 38c-2-18 12-28 26-28 16 0 28 10 26 28-8-8-18-10-26-6-10-4-20-2-26 6z" fill="#2B1D14"/>
-      <path d="M35 31q25-10 50 0" fill="none" stroke="#C2534D" stroke-width="5" stroke-linecap="round"/>
-      <!-- proud face -->
-      <path d="M46 44q5-6 10 0M64 44q5-6 10 0" fill="none" stroke="#1B1C1B" stroke-width="2.6" stroke-linecap="round"/>
-      <path d="M50 50q10 13 20 0z" fill="#fff" stroke="#8A3A34" stroke-width="1.5" stroke-linejoin="round"/>
-      <circle cx="44" cy="51" r="3.6" fill="#E57E77" fill-opacity=".55"/>
-      <circle cx="76" cy="51" r="3.6" fill="#E57E77" fill-opacity=".55"/>
-    </g>
-  </g>
+  <g transform="translate(256 256) scale(.86) translate(-256 -256)"><defs><clipPath id="ih"><circle cx="256" cy="268" r="131"/></clipPath></defs>
+  <circle cx="256" cy="256" r="204" fill="none" stroke="#1B2C5E" stroke-width="24"/>
+  <circle cx="256" cy="256" r="204" fill="none" stroke="#D9F24B" stroke-width="24" stroke-linecap="round" stroke-dasharray="1000 1282" transform="rotate(-90 256 256)"/>
+  <circle cx="134" cy="288" r="22" fill="#F3F5F9"/>
+  <circle cx="378" cy="288" r="22" fill="#F3F5F9"/>
+  <circle cx="256" cy="276" r="124" fill="#F3F5F9"/>
+  <path d="M131 270 C120 176 186 138 256 138 C326 138 392 176 381 270 C356 232 306 220 256 230 C206 220 156 232 131 270Z" fill="#3E63C9"/>
+  <path d="M118 222 Q256 158 394 222" fill="none" stroke="#D9F24B" stroke-width="34" clip-path="url(#ih)"/>
+  <path d="M202 298 q20 -22 40 0 M270 298 q20 -22 40 0" fill="none" stroke="#0B1638" stroke-width="13" stroke-linecap="round"/>
+  <path d="M220 336 q36 32 72 0" fill="none" stroke="#0B1638" stroke-width="13" stroke-linecap="round"/></g>
 </svg>
