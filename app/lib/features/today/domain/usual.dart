@@ -28,8 +28,9 @@ class UsualSummary {
     required this.sleep,
     required this.restingHeartRate,
     required this.steps,
+    required this.hrv,
   });
-  final MetricComparison sleep, restingHeartRate, steps;
+  final MetricComparison sleep, restingHeartRate, steps, hrv;
 }
 
 /// Linear-interpolated percentile of [sorted] values, `0 <= p <= 1`.
@@ -98,6 +99,12 @@ UsualSummary calculateUsual(List<DailyMetrics> rows, DateTime today) {
       current?.steps,
       (row) => row.steps,
       (usual) => usual.abs() * 0.1,
+    ),
+    // HRV swings a lot from night to night: at least 3 ms or 10%.
+    hrv: compare(
+      current?.hrvMs,
+      (row) => row.hrvMs,
+      (usual) => _max(3, usual.abs() * 0.1),
     ),
   );
 }

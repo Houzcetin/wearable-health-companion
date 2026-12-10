@@ -16,7 +16,9 @@ import '../../data/providers.dart';
 import '../devices/device_battery_bar.dart';
 import '../workouts/ui/workout_today_card.dart';
 import 'domain/cardio_fitness.dart';
+import 'domain/readiness.dart';
 import 'domain/usual.dart';
+import 'widgets/readiness_cards.dart';
 import 'widgets/sleep_stages.dart';
 
 /// Bumped when the selected Today tab is tapped again.
@@ -342,6 +344,9 @@ class _TodayScreenState extends ConsumerState<TodayScreen>
         .where((row) => civilDate(row.date) == today)
         .firstOrNull;
     final others = _othersLine(summary);
+    final readiness = assessReadiness(summary);
+    // The load check needs the full fetch: 28 days before each of 7 days.
+    final load = detectLoadStreak(data.rows, today);
     return [
       if (rows.any((row) => row.isDemo)) ...[
         const DemoDataChip(),
@@ -359,8 +364,17 @@ class _TodayScreenState extends ConsumerState<TodayScreen>
           style: theme.textTheme.bodyMedium?.copyWith(color: muted),
         ),
       ],
+      if (readiness != null) ...[
+        const SizedBox(height: AppSpace.l),
+        ReadinessCard(readiness: readiness),
+      ],
+      if (load != null) ...[
+        const SizedBox(height: AppSpace.m),
+        LoadCard(streak: load, today: today),
+      ],
       const SizedBox(height: AppSpace.l),
       _MetricCard(
+        key: const Key('metric-card-sleep'),
         color: palette.sleep,
         title: 'Sleep',
         value: current?.sleepMinutes == null
@@ -374,6 +388,7 @@ class _TodayScreenState extends ConsumerState<TodayScreen>
       ),
       const SizedBox(height: AppSpace.m),
       _MetricCard(
+        key: const Key('metric-card-heart'),
         color: palette.heart,
         title: 'Heart',
         value: current?.restingHr == null
@@ -389,6 +404,7 @@ class _TodayScreenState extends ConsumerState<TodayScreen>
       ),
       const SizedBox(height: AppSpace.m),
       _MetricCard(
+        key: const Key('metric-card-activity'),
         color: palette.activity,
         title: 'Activity',
         value: current?.steps == null

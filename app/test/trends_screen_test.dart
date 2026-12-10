@@ -169,13 +169,17 @@ void main() {
   testWidgets('reopening the same Today metric resets Trends to Week', (tester) async {
     final container = await startStage5(tester);
     final router = container.read(routerProvider);
-    await tester.tap(find.text('Sleep'));
+    await tester.ensureVisible(find.byKey(const Key('metric-card-sleep')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('metric-card-sleep')));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Month'));
     await tester.pumpAndSettle();
     router.go('/today');
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Sleep'));
+    await tester.ensureVisible(find.byKey(const Key('metric-card-sleep')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('metric-card-sleep')));
     await tester.pumpAndSettle();
     expect(tester.widget<SegmentedButton<TrendRange>>(
       find.byType(SegmentedButton<TrendRange>)).selected, {TrendRange.week});

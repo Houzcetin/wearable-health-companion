@@ -142,7 +142,7 @@ void main() {
       profile: FakeProfileRepository(),
       health: FakeHealthRepository(rows: history()),
     );
-    expect(find.text('Sleep'), findsOneWidget);
+    expect(find.byKey(const Key('metric-card-sleep')), findsOneWidget);
     auth.emit(null);
     await tester.pumpAndSettle();
     expect(find.text('Know your usual.'), findsOneWidget);
