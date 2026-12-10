@@ -11,7 +11,7 @@ import 'domain/friends.dart';
 
 /// The text sent with an invite.
 String inviteMessage(FriendInvite invite) =>
-    'Join me on Wearable Companion and let\'s close our rings together. '
+    'Join me on Nazir and let\'s close our rings together. '
     'Open Play, tap "I have a code" and enter ${invite.display}. '
     'It works once, for 7 days.';
 

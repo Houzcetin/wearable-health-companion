@@ -182,10 +182,10 @@ void main() {
 
   test('web title and description name the app', () {
     final html = File('web/index.html').readAsStringSync();
-    expect(html, contains('<title>Wearable Health Companion</title>'));
+    expect(html, contains('<title>Nazir</title>'));
     expect(html, isNot(contains('A new Flutter project')));
     final manifest = File('web/manifest.json').readAsStringSync();
-    expect(manifest, contains('"name": "Wearable Health Companion"'));
+    expect(manifest, contains('"name": "Nazir"'));
     expect(manifest, isNot(contains('A new Flutter project')));
   });
 
