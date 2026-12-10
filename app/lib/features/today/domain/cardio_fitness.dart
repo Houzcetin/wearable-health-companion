@@ -1,4 +1,5 @@
 import '../../../data/daily_metrics.dart';
+import '../../../data/profile_repository.dart';
 
 /// Fitbit's cardio fitness score (VO2 max) for the Today card: the latest
 /// reading and how it moved since one at least [minSpanDays] earlier.
@@ -134,3 +135,67 @@ DateTime? estimateWindowEnd(List<DailyMetrics> rows, DateTime today) {
   if (dates.isEmpty) return null;
   return today.difference(dates.last).inDays < estimateWindowDays ? dates.last : null;
 }
+
+/// The classes of [fitnessClassFor], lowest first.
+const fitnessClasses = ['Very poor', 'Poor', 'Fair', 'Good', 'Excellent', 'Superior'];
+
+/// Where a VO2 max sits among people of the same age and sex.
+class FitnessClass {
+  const FitnessClass({required this.index, required this.group, this.nextAt});
+
+  /// Position in [fitnessClasses].
+  final int index;
+
+  /// "men aged 30–39".
+  final String group;
+
+  /// The lowest VO2 max of the next class up; null in the top class.
+  final double? nextAt;
+
+  String get label => fitnessClasses[index];
+  String? get nextLabel =>
+      index + 1 < fitnessClasses.length ? fitnessClasses[index + 1] : null;
+}
+
+/// Lowest VO2 max (ml/kg/min) of Poor, Fair, Good, Excellent and Superior, by
+/// age band. Cooper Institute norms as published by Heyward, Advanced Fitness
+/// Assessment and Exercise Prescription (1998).
+const _ageBands = [(13, 19), (20, 29), (30, 39), (40, 49), (50, 59), (60, null)];
+const _norms = <Sex, List<List<double>>>{
+  Sex.male: [
+    [35.0, 38.4, 45.2, 51.0, 56.0],
+    [33.0, 36.5, 42.5, 46.5, 52.5],
+    [31.5, 35.5, 41.0, 45.0, 49.5],
+    [30.2, 33.6, 39.0, 43.8, 48.1],
+    [26.1, 31.0, 35.8, 41.0, 45.4],
+    [20.5, 26.1, 32.3, 36.5, 44.3],
+  ],
+  Sex.female: [
+    [25.0, 31.0, 35.0, 39.0, 42.0],
+    [23.6, 29.0, 33.0, 37.0, 41.1],
+    [22.8, 27.0, 31.5, 35.7, 40.1],
+    [21.0, 24.5, 29.0, 32.9, 37.0],
+    [20.2, 22.8, 27.0, 31.5, 35.8],
+    [17.5, 20.2, 24.5, 30.3, 31.5],
+  ],
+};
+
+/// Null without an age or sex, or for an age outside the norms (under 13).
+FitnessClass? fitnessClassFor(double vo2Max, int? age, Sex? sex) {
+  if (age == null || sex == null || age < 13 || age > 120) return null;
+  final band = _ageBands.indexWhere((b) => age <= (b.$2 ?? 120));
+  final limits = _norms[sex]![band];
+  final index = limits.where((limit) => vo2Max >= limit).length;
+  final (from, to) = _ageBands[band];
+  final people = sex == Sex.male ? 'men' : 'women';
+  return FitnessClass(
+    index: index,
+    group: to == null ? '$people aged $from+' : '$people aged $from–$to',
+    nextAt: index < limits.length ? limits[index] : null,
+  );
+}
+
+/// Age on [today] from a birth year: the year difference, as the estimate
+/// uses. Null without a birth year.
+int? ageFrom(int? birthYear, DateTime today) =>
+    birthYear == null ? null : today.year - birthYear;

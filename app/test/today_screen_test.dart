@@ -12,6 +12,7 @@ import 'package:wearable_companion/data/health_repository.dart';
 import 'package:wearable_companion/data/providers.dart';
 import 'package:wearable_companion/features/today/today_screen.dart';
 
+import 'package:wearable_companion/data/profile_repository.dart';
 import 'support/fake_repositories.dart';
 import 'support/stage5_harness.dart';
 
@@ -20,6 +21,7 @@ void main() {
     WidgetTester tester,
     FakeHealthRepository health, {
     int? birthYear,
+    Sex? sex,
   }) async {
     final auth = FakeAuthRepository();
     addTearDown(auth.close);
@@ -29,7 +31,7 @@ void main() {
           backendConfiguredProvider.overrideWithValue(true),
           authRepositoryProvider.overrideWithValue(auth),
           profileRepositoryProvider.overrideWithValue(
-            FakeProfileRepository(birthYear: birthYear),
+            FakeProfileRepository(birthYear: birthYear, sex: sex),
           ),
           healthRepositoryProvider.overrideWithValue(health),
           todayDateProvider.overrideWithValue(testToday),
@@ -446,6 +448,34 @@ void main() {
     await showToday(tester, FakeHealthRepository(rows: history()));
     await tester.scrollUntilVisible(find.byKey(const Key('cardio-fitness-card')), 200);
     expect(find.text('Add your birth year to see an estimate'), findsOneWidget);
+  });
+
+  testWidgets('with a birth year and sex, cardio fitness shows its class', (tester) async {
+    final rows = [
+      ...history(),
+      DailyMetrics(
+        date: testToday.subtract(const Duration(days: 2)),
+        vo2Max: 42,
+        cardioFitnessLevel: 'VERY_GOOD',
+      ),
+    ];
+    await showToday(tester, FakeHealthRepository(rows: rows), birthYear: 1996, sex: Sex.male);
+    await tester.scrollUntilVisible(find.byKey(const Key('cardio-fitness-card')), 200);
+    expect(find.text('Good for men aged 30–39'), findsOneWidget);
+    expect(find.text('Excellent from 45 ml/kg/min'), findsOneWidget);
+    expect(find.byKey(const Key('fitness-scale-current')), findsOneWidget);
+    // One verdict per card: Fitbit's own level gives way to the scale.
+    expect(find.text('VO2 max · Fitbit estimate · from Tue 10 Nov'), findsOneWidget);
+  });
+
+  testWidgets('without a sex, the card asks for it to compare', (tester) async {
+    await showToday(tester, FakeHealthRepository(rows: history()), birthYear: 1996);
+    await tester.scrollUntilVisible(find.byKey(const Key('cardio-fitness-card')), 200);
+    expect(
+      find.text('Add your sex in Settings to see how this compares for your age and sex'),
+      findsOneWidget,
+    );
+    expect(find.byKey(const Key('fitness-scale-current')), findsNothing);
   });
 
   testWidgets('cardio fitness stays hidden without heart rate data', (tester) async {

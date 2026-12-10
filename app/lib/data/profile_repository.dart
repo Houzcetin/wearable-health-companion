@@ -15,6 +15,7 @@ class Profile {
     this.healthConsentAt,
     this.coachConsentAt,
     this.birthYear,
+    this.sex,
   });
   factory Profile.fromJson(Map<String, dynamic> json) => Profile(
     userId: json['user_id'] as String,
@@ -27,6 +28,7 @@ class Profile {
         ? null
         : DateTime.parse(json['coach_consent_at'] as String),
     birthYear: (json['birth_year'] as num?)?.toInt(),
+    sex: Sex.fromName(json['sex'] as String?),
   );
   final String userId;
   final String timezone;
@@ -35,6 +37,9 @@ class Profile {
 
   /// Optional; only used to estimate cardio fitness when Fitbit has no value.
   final int? birthYear;
+
+  /// Optional; only used to compare cardio fitness with norms for age and sex.
+  final Sex? sex;
 
   /// Coach consent that covers the current provider.
   bool get hasCoachConsent =>
@@ -50,6 +55,21 @@ abstract class ProfileRepository {
 
   /// Sets or, with null, clears the optional birth year.
   Future<void> setBirthYear(String userId, int? year);
+
+  /// Sets or, with null, clears the optional sex.
+  Future<void> setSex(String userId, Sex? sex);
+}
+
+/// The sexes published VO2 max norms are split by; stored by [name].
+enum Sex {
+  female('Female'),
+  male('Male');
+
+  const Sex(this.label);
+  final String label;
+
+  static Sex? fromName(String? name) =>
+      values.where((sex) => sex.name == name).firstOrNull;
 }
 
 /// Birth years the database accepts (people aged about 11 to 126).
@@ -72,7 +92,7 @@ class SupabaseProfileRepository implements ProfileRepository {
         .from('profiles')
         .select(
           'user_id,display_name,timezone,health_consent_at,coach_consent_at,'
-          'birth_year',
+          'birth_year,sex',
         )
         .eq('user_id', userId)
         .single();
@@ -111,4 +131,10 @@ class SupabaseProfileRepository implements ProfileRepository {
         .update({'birth_year': year})
         .eq('user_id', userId);
   }
+
+  @override
+  Future<void> setSex(String userId, Sex? sex) => _client
+      .from('profiles')
+      .update({'sex': sex?.name})
+      .eq('user_id', userId);
 }

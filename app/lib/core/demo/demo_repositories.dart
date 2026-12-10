@@ -47,6 +47,7 @@ class DemoProfileRepository implements ProfileRepository {
     healthConsentAt: DateTime(2026, 1, 1),
     coachConsentAt: coachConsentSince,
     birthYear: 1998,
+    sex: Sex.male,
   );
 
   @override
@@ -54,6 +55,9 @@ class DemoProfileRepository implements ProfileRepository {
 
   @override
   Future<void> setBirthYear(String userId, int? year) async {}
+
+  @override
+  Future<void> setSex(String userId, Sex? sex) async {}
 
   @override
   Future<void> grantCoachConsent(String userId) async {}

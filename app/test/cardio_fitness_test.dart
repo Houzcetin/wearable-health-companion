@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:wearable_companion/data/daily_metrics.dart';
+import 'package:wearable_companion/data/profile_repository.dart';
 import 'package:wearable_companion/features/today/domain/cardio_fitness.dart';
 
 void main() {
@@ -80,6 +81,35 @@ void main() {
       // 15.3 × 187 / 66 = 43.4 -> 43; now 48.
       expect(fitness.change, 5);
       expect(fitness.since, DateTime.utc(2026, 11, 16));
+    });
+  });
+
+  group('fitness class', () {
+    test('needs an age of at least 13 and a sex', () {
+      expect(fitnessClassFor(45, null, Sex.male), isNull);
+      expect(fitnessClassFor(45, 30, null), isNull);
+      expect(fitnessClassFor(45, 12, Sex.male), isNull);
+    });
+
+    test('uses the age band and sex, with each limit in the higher class', () {
+      final good = fitnessClassFor(42.3, 30, Sex.male)!;
+      expect(good.label, 'Good');
+      expect(good.group, 'men aged 30–39');
+      expect(good.nextLabel, 'Excellent');
+      expect(good.nextAt, 45.0);
+
+      expect(fitnessClassFor(45.0, 39, Sex.male)!.label, 'Excellent');
+      expect(fitnessClassFor(44.9, 39, Sex.male)!.label, 'Good');
+      expect(fitnessClassFor(42.3, 30, Sex.female)!.label, 'Superior');
+      expect(fitnessClassFor(42.3, 30, Sex.female)!.nextAt, isNull);
+      expect(fitnessClassFor(20, 25, Sex.female)!.label, 'Very poor');
+      expect(fitnessClassFor(30, 13, Sex.male)!.group, 'men aged 13–19');
+      expect(fitnessClassFor(30, 75, Sex.female)!.group, 'women aged 60+');
+    });
+
+    test('age comes from the birth year', () {
+      expect(ageFrom(1996, today), 30);
+      expect(ageFrom(null, today), isNull);
     });
   });
 }

@@ -17,6 +17,7 @@ import '../devices/device_battery_bar.dart';
 import '../workouts/ui/workout_today_card.dart';
 import 'domain/cardio_fitness.dart';
 import 'domain/usual.dart';
+import 'widgets/fitness_scale.dart';
 import 'widgets/sleep_stages.dart';
 
 /// Bumped when the selected Today tab is tapped again.
@@ -277,8 +278,11 @@ class _TodayScreenState extends ConsumerState<TodayScreen>
 
   /// Fitbit's score when there is one, otherwise the app's own estimate from
   /// resting heart rate and birth year, otherwise a nudge to add a birth year.
+  /// With a birth year and sex, a scale shows how the score compares with
+  /// norms for the person's age and sex.
   List<Widget> _cardioFitness(List<DailyMetrics> rows, DateTime today) {
-    final birthYear = ref.watch(profileProvider).value?.birthYear;
+    final profile = ref.watch(profileProvider).value;
+    final birthYear = profile?.birthYear;
     final fitness = latestCardioFitness(rows, today) ??
         estimateCardioFitness(rows, today, birthYear);
     if (fitness == null) {
@@ -296,6 +300,12 @@ class _TodayScreenState extends ConsumerState<TodayScreen>
         ),
       ];
     }
+    final cls = fitnessClassFor(fitness.value, ageFrom(birthYear, today), profile?.sex);
+    final missing = [
+      if (birthYear == null) 'birth year',
+      if (profile?.sex == null) 'sex',
+    ].join(' and ');
+    final theme = Theme.of(context);
     return [
       const SizedBox(height: AppSpace.m),
       _MetricCard(
@@ -304,7 +314,22 @@ class _TodayScreenState extends ConsumerState<TodayScreen>
         title: 'Cardio fitness',
         value: '${_number(fitness.value)} ml/kg/min',
         comparison: _fitnessChange(fitness),
-        secondary: _fitnessDetail(fitness, today),
+        // The scale replaces Fitbit's own level so the card gives one verdict.
+        secondary: _fitnessDetail(fitness, today, withLevel: cls == null),
+        footer: cls != null
+            ? FitnessScale(fitnessClass: cls, color: AppColors.points)
+            : missing.isEmpty
+                ? null
+                : Padding(
+                    padding: const EdgeInsets.only(top: AppSpace.s),
+                    child: Text(
+                      'Add your $missing in Settings to see how this compares '
+                      'for your age and sex',
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: theme.colorScheme.onSurfaceVariant, fontSize: 13),
+                    ),
+                  ),
+        onTap: cls == null && missing.isNotEmpty ? () => context.go('/settings') : null,
       ),
     ];
   }
@@ -541,10 +566,10 @@ String _fitnessChange(CardioFitness fitness) {
 
 /// "VO2 max · Fitbit estimate · Good", or "VO2 max · Rough estimate" for
 /// the app's own, with the reading's date when it is not today.
-String _fitnessDetail(CardioFitness fitness, DateTime today) => [
+String _fitnessDetail(CardioFitness fitness, DateTime today, {bool withLevel = true}) => [
   'VO2 max',
   if (fitness.estimated) 'Rough estimate' else 'Fitbit estimate',
-  ?fitness.level,
+  if (withLevel) ?fitness.level,
   if (fitness.date != civilDate(today)) 'from ${_shortDate(fitness.date)}',
 ].join(' · ');
 String _lastSynced(DateTime? timestamp) => timestamp == null
