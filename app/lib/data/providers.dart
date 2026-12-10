@@ -99,7 +99,11 @@ final trendsDataProvider = FutureProvider.family<TrendsData,
   if (profile?.hasHealthConsent != true) return empty();
   final connection = await ref.watch(connectionProvider.future);
   final periodStart = end.subtract(Duration(days: range.days - 1));
-  final baselineStart = end.subtract(const Duration(days: 28));
+  // Sleep compares any night of the period with its own previous 28 nights
+  // (the night detail), so it reaches 28 days before the period's start.
+  final baselineStart = metric == TrendMetric.sleep
+      ? periodStart.subtract(const Duration(days: 28))
+      : end.subtract(const Duration(days: 28));
   final rows = await repository.fetchRange(
     userId, periodStart.isBefore(baselineStart) ? periodStart : baselineStart, end,
   );

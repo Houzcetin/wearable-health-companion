@@ -78,6 +78,14 @@ class TrendsData {
             metric.read(byDate[start.add(Duration(days: i))]!)),
     ];
   }
+  DailyMetrics? rowFor(DateTime date) {
+    final key = civilDate(date);
+    for (final row in rows) {
+      if (civilDate(row.date) == key) return row;
+    }
+    return null;
+  }
+
   int get missingDays => days.where((day) => day.value == null).length;
   double? get average {
     final values = days.map((day) => day.value).whereType<double>().toList();

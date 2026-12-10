@@ -6,11 +6,18 @@ import 'package:intl/intl.dart';
 
 import '../../../core/theme.dart';
 import '../../../data/daily_metrics.dart';
+import '../../today/widgets/sleep_stages.dart';
 import '../domain/trends.dart';
 
 class TrendsChart extends StatefulWidget {
-  const TrendsChart({super.key, required this.data});
+  const TrendsChart({super.key, required this.data, this.stages = false, this.onDayTap});
   final TrendsData data;
+
+  /// Sleep only: split each night's bar into deep, REM and light.
+  final bool stages;
+
+  /// Called with a bar's date when it is tapped.
+  final ValueChanged<DateTime>? onDayTap;
   @override
   State<TrendsChart> createState() => _TrendsChartState();
 }
@@ -47,6 +54,27 @@ class _TrendsChartState extends State<TrendsChart> {
     final still = MediaQuery.disableAnimationsOf(context);
     final lastIndex = days.length - 1;
     final ink = dark ? Colors.white : AppColors.ink;
+    final stacked = widget.stages && metric == TrendMetric.sleep;
+    final stageColors = {
+      for (final stage in SleepStage.values) stage: sleepStageColor(context, stage),
+    };
+    // Deep at the bottom, then REM and light, scaled to the night's total so
+    // the bar keeps its height against the usual range. Null without stages.
+    List<BarChartRodStackItem>? stackFor(int i, double toY) {
+      if (!stacked) return null;
+      final row = data.rowFor(days[i].date);
+      if (row == null) return null;
+      final totals = sleepStageTotals(row);
+      const order = [SleepStage.deep, SleepStage.rem, SleepStage.light];
+      final sum = order.fold(0, (total, stage) => total + (totals[stage] ?? 0));
+      if (sum == 0) return null;
+      var y = 0.0;
+      return [
+        for (final stage in order)
+          if ((totals[stage] ?? 0) > 0)
+            BarChartRodStackItem(y, y += toY * totals[stage]! / sum, stageColors[stage]!),
+      ];
+    }
     String dayLabel(TrendDay day) =>
         '${DateFormat('MMM d, yyyy', 'en_US').format(day.date)}: '
         '${day.value == null ? 'no data' : metric.valueLabel(day.value!)}';
@@ -91,21 +119,37 @@ class _TrendsChartState extends State<TrendsChart> {
                         // An empty group reserves this date without a zero rod.
                         barRods: [
                           if (days[i].value != null)
-                            BarChartRodData(
-                              toY: metric.chartValue(days[i].value!) *
-                                  _grow(t, i, days.length),
-                              color: i == lastIndex
+                            () {
+                            final toY = metric.chartValue(days[i].value!) * _grow(t, i, days.length);
+                            final stack = stackFor(i, toY);
+                            final outside = hasRange && data.isOutsideUsual(days[i].value!);
+                            return BarChartRodData(
+                              toY: toY,
+                              rodStackItems: stack,
+                              // Stacked: stages fill the bar; a night without
+                              // them stays muted. Outlines mark today and
+                              // nights outside the usual range.
+                              color: stacked
+                                  ? muted
+                                  : i == lastIndex
                                   ? AppColors.volt
-                                  : !hasRange || data.isOutsideUsual(days[i].value!)
+                                  : !hasRange || outside
                                   ? color : muted,
-                              borderSide: i == lastIndex
+                              borderSide: stacked
+                                  ? i == lastIndex
+                                      ? const BorderSide(color: AppColors.volt, width: 3)
+                                      : outside
+                                      ? BorderSide(color: ink, width: 1.5)
+                                      : BorderSide.none
+                                  : i == lastIndex
                                   ? const BorderSide(color: AppColors.ink, width: 1.5)
                                   : BorderSide.none,
                               width: data.range == TrendRange.week ? 24 : 6,
                               borderRadius: BorderRadius.vertical(
                                 top: Radius.circular(data.range == TrendRange.week ? 6 : 3),
                                 bottom: const Radius.circular(2)),
-                            ),
+                            );
+                            }(),
                         ],
                       ),
                   ],
@@ -157,7 +201,8 @@ class _TrendsChartState extends State<TrendsChart> {
                           final last = days.length - 1;
                           final labelDate = data.range == TrendRange.week ||
                               (i % 7 == 0 && last - i >= 3) || i == last;
-                          return Column(children: [
+                          // Large text shrinks rather than overflow the axis.
+                          return FittedBox(fit: BoxFit.scaleDown, child: Column(children: [
                             if (day.value == null)
                               Tooltip(
                                 key: ValueKey('missing-${dateKey(day.date)}'),
@@ -175,7 +220,7 @@ class _TrendsChartState extends State<TrendsChart> {
                               Text('${day.date.day}',
                                 style: AppType.label(size: 12,
                                   color: i == last ? scheme.onSurface : scheme.onSurfaceVariant)),
-                          ]);
+                          ]));
                         },
                       ),
                     ),
@@ -184,7 +229,9 @@ class _TrendsChartState extends State<TrendsChart> {
                     touchCallback: (event, response) {
                       final spot = response?.spot;
                       if (event is FlTapUpEvent && spot != null) {
-                        setState(() => _selected = dayLabel(days[spot.touchedBarGroupIndex]));
+                        final day = days[spot.touchedBarGroupIndex];
+                        setState(() => _selected = dayLabel(day));
+                        widget.onDayTap?.call(day.date);
                       }
                     },
                     touchTooltipData: BarTouchTooltipData(
@@ -211,6 +258,13 @@ class _TrendsChartState extends State<TrendsChart> {
             spacing: 16,
             runSpacing: 6,
             children: [
+              if (stacked)
+                for (final stage in [SleepStage.deep, SleepStage.rem, SleepStage.light])
+                  _LegendItem(
+                    swatch: Container(width: 10, height: 10, decoration: BoxDecoration(
+                      color: stageColors[stage], borderRadius: BorderRadius.circular(3))),
+                    label: sleepStageName(stage),
+                  ),
               if (hasRange)
                 _LegendItem(
                   swatch: Container(width: 14, height: 10, decoration: BoxDecoration(
@@ -228,14 +282,18 @@ class _TrendsChartState extends State<TrendsChart> {
               if (hasRange)
                 _LegendItem(
                   swatch: Container(width: 10, height: 10, decoration: BoxDecoration(
-                    color: color, borderRadius: BorderRadius.circular(3))),
+                    color: stacked ? null : color,
+                    border: stacked ? Border.all(color: ink, width: 1.5) : null,
+                    borderRadius: BorderRadius.circular(3))),
                   label: 'Outside usual range',
                 ),
               if (days.isNotEmpty && days.last.value != null)
                 _LegendItem(
                   swatch: Container(width: 10, height: 10, decoration: BoxDecoration(
-                    color: AppColors.volt, borderRadius: BorderRadius.circular(3),
-                    border: Border.all(color: AppColors.ink, width: 1.5))),
+                    color: stacked ? null : AppColors.volt, borderRadius: BorderRadius.circular(3),
+                    border: Border.all(
+                      color: stacked ? AppColors.volt : AppColors.ink,
+                      width: stacked ? 2.5 : 1.5))),
                   label: 'Today',
                 ),
               if (data.missingDays > 0)
@@ -268,7 +326,7 @@ class _LegendItem extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Row(
     mainAxisSize: MainAxisSize.min,
-    children: [swatch, const SizedBox(width: 6), Text(label)],
+    children: [swatch, const SizedBox(width: 6), Flexible(child: Text(label))],
   );
 }
 
