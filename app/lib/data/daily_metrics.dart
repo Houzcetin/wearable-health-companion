@@ -119,6 +119,34 @@ class SleepSegment {
   }
 }
 
+/// Minutes per stage from the synced totals, or from the timeline when a
+/// total is missing. Stages with neither are absent.
+Map<SleepStage, int> sleepStageTotals(DailyMetrics night) {
+  final segments = night.sleepStages;
+  final synced = {
+    SleepStage.deep: night.deepMin,
+    SleepStage.light: night.lightMin,
+    SleepStage.rem: night.remMin,
+    SleepStage.awake: night.awakeMin,
+  };
+  return {
+    for (final stage in SleepStage.values)
+      if (synced[stage] != null)
+        stage: synced[stage]!
+      else if (segments != null)
+        stage: segments
+            .where((s) => s.stage == stage)
+            .fold(0, (sum, s) => sum + s.duration.inMinutes),
+  };
+}
+
+/// When the night started and ended: the timeline's edges, else the synced
+/// bedtime and wake time.
+DateTime? nightStart(DateTime? bedtime, List<SleepSegment>? segments) =>
+    segments?.first.start ?? bedtime;
+DateTime? nightEnd(DateTime? wakeTime, List<SleepSegment>? segments) =>
+    segments?.last.end ?? wakeTime;
+
 /// Use UTC constructors only for civil-date arithmetic, avoiding DST shifts.
 DateTime civilDate(DateTime date) =>
     DateTime.utc(date.year, date.month, date.day);

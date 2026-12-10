@@ -8,7 +8,9 @@ import '../../core/widgets/app_card.dart';
 import '../../core/widgets/big_value.dart';
 import '../../core/widgets/connect_prompt.dart';
 import '../../data/providers.dart';
+import '../../data/daily_metrics.dart';
 import 'domain/trends.dart';
+import 'widgets/sleep_details.dart';
 import 'widgets/trends_chart.dart';
 
 class TrendsScreen extends ConsumerStatefulWidget {
@@ -22,6 +24,9 @@ class TrendsScreen extends ConsumerStatefulWidget {
 class _TrendsScreenState extends ConsumerState<TrendsScreen> {
   late TrendMetric _metric;
   TrendRange _range = TrendRange.week;
+
+  /// Sleep only: show each night's bar split by stage.
+  bool _stages = false;
 
   @override
   void initState() {
@@ -128,6 +133,13 @@ class _TrendsScreenState extends ConsumerState<TrendsScreen> {
     final outside = data.outsideUsual.take(5).toList();
     final period = '${DateFormat('MMM d', 'en_US').format(data.start)} – '
         '${DateFormat('MMM d', 'en_US').format(data.end)}';
+    final sleep = _metric == TrendMetric.sleep;
+    final hasStages = sleep &&
+        data.days.any((day) {
+          final row = data.rowFor(day.date);
+          return row != null && sleepStageTotals(row).isNotEmpty;
+        });
+    void openNight(DateTime date) => showNightSheet(context, data, date);
     return [
       if (data.isDemo) ...[
         const DemoDataChip(),
@@ -157,11 +169,40 @@ class _TrendsScreenState extends ConsumerState<TrendsScreen> {
               Text('Still learning your usual range',
                 style: theme.textTheme.bodySmall?.copyWith(color: muted)),
             ],
-            const SizedBox(height: AppSpace.xl),
-            TrendsChart(key: ValueKey((_metric, _range)), data: data),
+            const SizedBox(height: AppSpace.l),
+            if (hasStages) ...[
+              Align(
+                alignment: Alignment.centerLeft,
+                child: SegmentedButton<bool>(
+                  key: const Key('sleep-chart-mode'),
+                  showSelectedIcon: false,
+                  style: const ButtonStyle(visualDensity: VisualDensity.compact),
+                  segments: const [
+                    ButtonSegment(value: false, label: Text('Total')),
+                    ButtonSegment(value: true, label: Text('Stages')),
+                  ],
+                  selected: {_stages},
+                  onSelectionChanged: (value) => setState(() => _stages = value.first),
+                ),
+              ),
+              const SizedBox(height: AppSpace.m),
+            ] else
+              const SizedBox(height: AppSpace.s),
+            TrendsChart(
+              key: ValueKey((_metric, _range)),
+              data: data,
+              stages: hasStages && _stages,
+              onDayTap: sleep ? openNight : null,
+            ),
           ],
         ),
       ),
+      if (sleep) ...[
+        const SizedBox(height: AppSpace.m),
+        SleepStagesCard(data: data),
+        const SizedBox(height: AppSpace.m),
+        BedWakeCard(data: data),
+      ],
       if (outside.isNotEmpty) ...[
         const SizedBox(height: AppSpace.xl),
         SectionHeader(_metric == TrendMetric.sleep
@@ -176,7 +217,12 @@ class _TrendsScreenState extends ConsumerState<TrendsScreen> {
           ),
           child: Column(children: [
             for (var i = 0; i < outside.length; i++)
-              _OutsideRow(day: outside[i], metric: _metric, usual: data.usual!),
+              _OutsideRow(
+                day: outside[i],
+                metric: _metric,
+                usual: data.usual!,
+                onTap: sleep ? () => openNight(outside[i].date) : null,
+              ),
           ]),
         ),
       ],
@@ -193,30 +239,58 @@ class _TrendsScreenState extends ConsumerState<TrendsScreen> {
 }
 
 class _OutsideRow extends StatelessWidget {
-  const _OutsideRow({required this.day, required this.metric, required this.usual});
+  const _OutsideRow({
+    required this.day,
+    required this.metric,
+    required this.usual,
+    this.onTap,
+  });
   final TrendDay day;
   final TrendMetric metric;
   final double usual;
+
+  /// Opens the night's detail; sleep only.
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
     final palette = MetricColors.dark;
     final delta = day.value! - usual;
-    return ConstrainedBox(
-      constraints: const BoxConstraints(minHeight: 40),
+    final row = ConstrainedBox(
+      constraints: BoxConstraints(minHeight: onTap == null ? 40 : 44),
       child: Row(children: [
         Expanded(child: Text(DateFormat('EEE d MMM', 'en_US').format(day.date),
           style: AppType.mono(color: Colors.white))),
-        Text(metric.valueLabel(day.value!),
-          style: AppType.mono(color: Colors.white, weight: FontWeight.w700)),
-        const SizedBox(width: AppSpace.m),
-        SizedBox(
-          width: 84,
-          child: Text('${delta < 0 ? '−' : '+'}${metric.differenceLabel(delta)}',
-            textAlign: TextAlign.right,
-            style: AppType.mono(size: 13, color: delta < 0 ? palette.sleep : palette.heart)),
+        // Large text shrinks the value and difference rather than overflow.
+        Flexible(
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Row(mainAxisSize: MainAxisSize.min, children: [
+              Text(metric.valueLabel(day.value!),
+                style: AppType.mono(color: Colors.white, weight: FontWeight.w700)),
+              const SizedBox(width: AppSpace.m),
+              SizedBox(
+                width: 84,
+                child: Text('${delta < 0 ? '−' : '+'}${metric.differenceLabel(delta)}',
+                  textAlign: TextAlign.right,
+                  style: AppType.mono(size: 13, color: delta < 0 ? palette.sleep : palette.heart)),
+              ),
+            ]),
+          ),
         ),
+        if (onTap != null)
+          const Padding(
+            padding: EdgeInsets.only(left: AppSpace.s),
+            child: Icon(Icons.chevron_right, size: 20, color: Color(0xFFC9D3F0)),
+          ),
       ]),
     );
+    return onTap == null
+        ? row
+        : InkWell(
+            onTap: onTap,
+            borderRadius: BorderRadius.circular(8),
+            child: Semantics(button: true, hint: 'Show this night', child: row),
+          );
   }
 }

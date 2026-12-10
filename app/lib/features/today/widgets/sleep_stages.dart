@@ -9,8 +9,12 @@ import '../../../data/daily_metrics.dart';
 /// wake time and the minutes in each stage come with either. Nothing at all
 /// when the night has no stage data or times.
 class SleepStagesView extends StatelessWidget {
-  const SleepStagesView({super.key, required this.night});
+  const SleepStagesView({super.key, required this.night, this.showTotals = true});
   final DailyMetrics night;
+
+  /// The minutes per stage under the timeline; off where the caller lists
+  /// them itself.
+  final bool showTotals;
 
   static const _order = [SleepStage.awake, SleepStage.rem, SleepStage.light, SleepStage.deep];
 
@@ -20,9 +24,9 @@ class SleepStagesView extends StatelessWidget {
     final muted = theme.colorScheme.onSurfaceVariant;
     final colors = _StageColors.of(context);
     final segments = night.sleepStages;
-    final totals = _totals(night, segments);
-    final bed = segments?.first.start ?? night.bedtime;
-    final woke = segments?.last.end ?? night.wakeTime;
+    final totals = sleepStageTotals(night);
+    final bed = nightStart(night.bedtime, segments);
+    final woke = nightEnd(night.wakeTime, segments);
     if (totals.isEmpty && bed == null && woke == null) return const SizedBox.shrink();
 
     final small = theme.textTheme.bodySmall?.copyWith(color: muted, fontSize: 13);
@@ -106,7 +110,7 @@ class SleepStagesView extends StatelessWidget {
                 ),
               ),
             ),
-          if (totals.isNotEmpty) ...[
+          if (showTotals && totals.isNotEmpty) ...[
             const SizedBox(height: AppSpace.s),
             Wrap(
               spacing: AppSpace.m,
@@ -146,26 +150,14 @@ class SleepStagesView extends StatelessWidget {
     );
   }
 
-  /// Minutes per stage from the synced totals, or from the timeline when a
-  /// total is missing.
-  static Map<SleepStage, int> _totals(DailyMetrics night, List<SleepSegment>? segments) {
-    final synced = {
-      SleepStage.deep: night.deepMin,
-      SleepStage.light: night.lightMin,
-      SleepStage.rem: night.remMin,
-      SleepStage.awake: night.awakeMin,
-    };
-    return {
-      for (final stage in SleepStage.values)
-        if (synced[stage] != null)
-          stage: synced[stage]!
-        else if (segments != null)
-          stage: segments
-              .where((s) => s.stage == stage)
-              .fold(0, (sum, s) => sum + s.duration.inMinutes),
-    };
-  }
 }
+
+/// The stage's colour, as on Today's sleep card.
+Color sleepStageColor(BuildContext context, SleepStage stage) =>
+    _StageColors.of(context)[stage];
+
+/// "Deep", "Light", "REM" or "Awake".
+String sleepStageName(SleepStage stage) => _name(stage);
 
 String _name(SleepStage stage) => switch (stage) {
   SleepStage.deep => 'Deep',

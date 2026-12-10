@@ -91,7 +91,8 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.textContaining('This month you averaged'), findsOneWidget);
     expect(tester.widget<BarChart>(find.byType(BarChart)).data.barGroups.length, 30);
-    expect(health.rangeStart, civilDate(testToday).subtract(const Duration(days: 29)));
+    // Sleep reaches 28 days before the period so each night has its own usual.
+    expect(health.rangeStart, civilDate(testToday).subtract(const Duration(days: 29 + 28)));
     expect(health.rangeEnd, civilDate(testToday));
   });
 
