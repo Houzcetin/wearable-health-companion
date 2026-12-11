@@ -59,7 +59,7 @@
 | 💬 | **AI coach** | Answers questions with your own numbers only. It draws a daily chart or a comparison card under the answer, offers follow-up questions and shows the numbers it used. Wellness wording only, never a diagnosis. |
 | 🏃 | **Workout detection** | Spots walks, runs and bike rides, asks to start and stop them, and shows a live card and a summary. |
 | 🏆 | **Play** *(optional)* | Daily rings, points, streaks, Ozzie the running buddy and a weekly friends league with invites and high-fives. |
-| 🫀 | **Cardio fitness** | Fitbit's VO2 max on Today, with how it moved over the last weeks. Without a Fitbit value, a rough estimate from resting heart rate and an optional birth year. |
+| 🫀 | **Cardio fitness** | Fitbit's VO2 max on Today, with how it moved over the last weeks. Without a Fitbit value, the app estimates it the way Fitbit does without GPS runs: a range from resting heart rate, Active Zone Minutes, and an optional birth year, sex, height and weight (Jurca et al. 2005). With only a birth year, a rough single number from resting heart rate. |
 | 🔋 | **Fitbit battery** | Battery level and last sync of the paired tracker, like the Google Health app. |
 | 🔒 | **Your data, your call** | Separate health-data consent, export, and delete everything in one tap. |
 

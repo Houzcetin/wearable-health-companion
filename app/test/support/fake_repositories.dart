@@ -47,10 +47,13 @@ class FakeProfileRepository implements ProfileRepository {
     this.consented = true,
     this.coachConsented = false,
     this.birthYear,
+    this.body = const BodyDetails(),
   });
   bool consented, coachConsented;
   int? birthYear;
+  BodyDetails body;
   final birthYearUpdates = <int?>[];
+  final bodyUpdates = <BodyDetails>[];
   int coachGrants = 0;
   int grants = 0;
   int fetches = 0;
@@ -65,7 +68,16 @@ class FakeProfileRepository implements ProfileRepository {
       healthConsentAt: consented ? DateTime(2026, 11, 1) : null,
       coachConsentAt: coachConsented ? coachConsentSince : null,
       birthYear: birthYear,
+      sex: body.sex,
+      heightCm: body.heightCm,
+      weightKg: body.weightKg,
     );
+  }
+
+  @override
+  Future<void> setBody(String userId, BodyDetails value) async {
+    bodyUpdates.add(value);
+    body = value;
   }
 
   @override

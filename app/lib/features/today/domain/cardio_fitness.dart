@@ -1,4 +1,5 @@
 import '../../../data/daily_metrics.dart';
+import '../../../data/profile_repository.dart';
 
 /// Fitbit's cardio fitness score (VO2 max) for the Today card: the latest
 /// reading and how it moved since one at least [minSpanDays] earlier.
@@ -10,6 +11,8 @@ class CardioFitness {
     this.change,
     this.since,
     this.estimated = false,
+    this.low,
+    this.high,
   });
 
   /// ml/kg/min, as Google sends it.
@@ -25,6 +28,11 @@ class CardioFitness {
 
   /// True for the app's own estimate, false for Fitbit's score.
   final bool estimated;
+
+  /// The likely range around [value], shown instead of one number, as Fitbit
+  /// does without GPS runs. Only for the estimate from the full profile.
+  final double? low, high;
+  bool get isRange => low != null && high != null;
 }
 
 /// Readings closer together than this are not compared: VO2 max moves slowly.
@@ -69,47 +77,64 @@ String? fitnessLevelText(String? level) {
 /// Days of resting heart rate behind one estimate, and how many must have data.
 const estimateWindowDays = 7, minEstimateDays = 3;
 
-/// The app's own rough estimate when Fitbit has no score: the heart-rate ratio
-/// method (Uth et al. 2004), VO2 max ≈ 15.3 × HRmax / HRrest, with
-/// HRmax = 208 − 0.7 × age (Tanaka et al. 2001) and HRrest the median resting
-/// heart rate of the last [estimateWindowDays] days. Null without a birth year
-/// or enough days. The change compares with the same estimate two weeks earlier.
+/// Days of Active Zone Minutes behind the activity level, and how many must
+/// have data.
+const activityWindowDays = 28, minActivityDays = 7;
+
+/// Half the width of the profile estimate's range, in ml/kg/min: the model's
+/// standard error of estimate, 1.45 METs (Jurca et al. 2005) × 3.5.
+const profileEstimateMargin = 5.0;
+
+/// The app's own estimate when Fitbit has no score. Null without a birth year
+/// or enough days of resting heart rate. The change compares with the same
+/// estimate two weeks earlier.
+///
+/// With sex, height and weight too (and enough Active Zone Minutes), it works
+/// like Fitbit's cardio fitness score without GPS runs: resting heart rate,
+/// age, sex, body size and activity give a range rather than one number. See
+/// [_profileVo2Max]. Otherwise it falls back to the rougher heart-rate ratio,
+/// [_heartRateVo2Max].
 CardioFitness? estimateCardioFitness(
   List<DailyMetrics> rows,
-  DateTime today,
+  DateTime today, {
   int? birthYear,
-) {
+  BodyDetails body = const BodyDetails(),
+}) {
   final end = civilDate(today);
   if (birthYear == null) return null;
   final age = end.year - birthYear;
   if (age < 13 || age > 100) return null;
-  final hrMax = 208 - 0.7 * age;
-
-  double? estimateEnding(DateTime last) {
-    final first = last.subtract(const Duration(days: estimateWindowDays - 1));
-    final values = rows
-        .where((row) {
-          final date = civilDate(row.date);
-          return row.restingHr != null &&
-              row.restingHr! >= 30 &&
-              row.restingHr! <= 120 &&
-              !date.isBefore(first) &&
-              !date.isAfter(last);
-        })
-        .map((row) => row.restingHr!)
-        .toList()
-      ..sort();
-    if (values.length < minEstimateDays) return null;
-    final mid = values.length ~/ 2;
-    final median = values.length.isOdd
-        ? values[mid]
-        : (values[mid - 1] + values[mid]) / 2;
-    final vo2 = 15.3 * hrMax / median;
-    return vo2 < 15 || vo2 > 90 ? null : vo2.roundToDouble();
-  }
-
   final now = estimateWindowEnd(rows, end);
   if (now == null) return null;
+
+  final bmi = _bmi(body);
+  final useProfile = body.sex != null &&
+      bmi != null &&
+      age >= 18 &&
+      age <= 80 &&
+      _weeklyActiveZoneMinutes(rows, now) != null;
+
+  double? estimateEnding(DateTime last) {
+    final heartRate = _medianRestingHr(rows, last);
+    if (heartRate == null) return null;
+    final double? vo2;
+    if (useProfile) {
+      final weekly = _weeklyActiveZoneMinutes(rows, last);
+      vo2 = weekly == null
+          ? null
+          : _profileVo2Max(
+              male: body.sex == Sex.male,
+              age: age,
+              bmi: bmi,
+              restingHr: heartRate,
+              weeklyActiveZoneMinutes: weekly,
+            );
+    } else {
+      vo2 = _heartRateVo2Max(age: age, restingHr: heartRate);
+    }
+    return vo2 == null || vo2 < 15 || vo2 > 90 ? null : vo2.roundToDouble();
+  }
+
   final value = estimateEnding(now);
   if (value == null) return null;
   final sinceDate = now.subtract(const Duration(days: minSpanDays));
@@ -120,7 +145,92 @@ CardioFitness? estimateCardioFitness(
     change: earlier == null ? null : value - earlier,
     since: earlier == null ? null : sinceDate,
     estimated: true,
+    low: useProfile ? value - profileEstimateMargin : null,
+    high: useProfile ? value + profileEstimateMargin : null,
   );
+}
+
+/// The heart-rate ratio method (Uth et al. 2004): VO2 max ≈ 15.3 × HRmax /
+/// HRrest, with HRmax = 208 − 0.7 × age (Tanaka et al. 2001).
+double _heartRateVo2Max({required int age, required double restingHr}) =>
+    15.3 * (208 - 0.7 * age) / restingHr;
+
+/// The non-exercise model of Jurca et al. 2005 (Am J Prev Med 29:185, Table 5,
+/// NASA cohort, R = 0.81, SEE 1.45 METs), in ml/kg/min:
+/// 3.5 × (18.07 + 2.77 × male − 0.10 × age − 0.17 × BMI − 0.03 × HRrest
+/// + activity), where activity is 0, 0.32, 1.06, 1.76 or 3.03 by
+/// [activityPoints].
+double _profileVo2Max({
+  required bool male,
+  required int age,
+  required double bmi,
+  required double restingHr,
+  required double weeklyActiveZoneMinutes,
+}) =>
+    3.5 *
+    (18.07 +
+        (male ? 2.77 : 0) -
+        0.10 * age -
+        0.17 * bmi -
+        0.03 * restingHr +
+        activityPoints(weeklyActiveZoneMinutes));
+
+/// The paper asks people for their usual activity on a five-level scale; the
+/// app reads it from Active Zone Minutes instead. The NASA scale's levels 3 to 5
+/// are aerobic exercise for 20 to 60 minutes, 1 to 3 hours and over 3 hours a
+/// week; under 20 minutes counts as level 2 ("some regular activity") from 10
+/// minutes and level 1 below that.
+double activityPoints(double weeklyActiveZoneMinutes) {
+  if (weeklyActiveZoneMinutes > 180) return 3.03;
+  if (weeklyActiveZoneMinutes >= 60) return 1.76;
+  if (weeklyActiveZoneMinutes >= 20) return 1.06;
+  if (weeklyActiveZoneMinutes >= 10) return 0.32;
+  return 0;
+}
+
+double? _bmi(BodyDetails body) {
+  final height = body.heightCm, weight = body.weightKg;
+  if (height == null || weight == null || height <= 0) return null;
+  final bmi = weight / ((height / 100) * (height / 100));
+  return bmi < 12 || bmi > 70 ? null : bmi;
+}
+
+/// Median resting heart rate of the [estimateWindowDays] days ending [last].
+double? _medianRestingHr(List<DailyMetrics> rows, DateTime last) {
+  final first = last.subtract(const Duration(days: estimateWindowDays - 1));
+  final values = rows
+      .where((row) {
+        final date = civilDate(row.date);
+        return row.restingHr != null &&
+            row.restingHr! >= 30 &&
+            row.restingHr! <= 120 &&
+            !date.isBefore(first) &&
+            !date.isAfter(last);
+      })
+      .map((row) => row.restingHr!)
+      .toList()
+    ..sort();
+  if (values.length < minEstimateDays) return null;
+  final mid = values.length ~/ 2;
+  return values.length.isOdd ? values[mid] : (values[mid - 1] + values[mid]) / 2;
+}
+
+/// Average Active Zone Minutes a week over the [activityWindowDays] days
+/// ending [last], from the days that have a value; null with too few.
+double? _weeklyActiveZoneMinutes(List<DailyMetrics> rows, DateTime last) {
+  final first = last.subtract(const Duration(days: activityWindowDays - 1));
+  final values = rows
+      .where((row) {
+        final date = civilDate(row.date);
+        return row.activeZoneMin != null &&
+            row.activeZoneMin! >= 0 &&
+            !date.isBefore(first) &&
+            !date.isAfter(last);
+      })
+      .map((row) => row.activeZoneMin!)
+      .toList();
+  if (values.length < minActivityDays) return null;
+  return values.reduce((a, b) => a + b) / values.length * 7;
 }
 
 /// The latest day with a resting heart rate, up to [today]; null if none in

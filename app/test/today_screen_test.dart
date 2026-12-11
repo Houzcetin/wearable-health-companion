@@ -12,6 +12,7 @@ import 'package:wearable_companion/data/health_repository.dart';
 import 'package:wearable_companion/data/providers.dart';
 import 'package:wearable_companion/features/today/today_screen.dart';
 
+import 'package:wearable_companion/data/profile_repository.dart';
 import 'support/fake_repositories.dart';
 import 'support/stage5_harness.dart';
 
@@ -20,6 +21,7 @@ void main() {
     WidgetTester tester,
     FakeHealthRepository health, {
     int? birthYear,
+    BodyDetails body = const BodyDetails(),
   }) async {
     final auth = FakeAuthRepository();
     addTearDown(auth.close);
@@ -29,7 +31,7 @@ void main() {
           backendConfiguredProvider.overrideWithValue(true),
           authRepositoryProvider.overrideWithValue(auth),
           profileRepositoryProvider.overrideWithValue(
-            FakeProfileRepository(birthYear: birthYear),
+            FakeProfileRepository(birthYear: birthYear, body: body),
           ),
           healthRepositoryProvider.overrideWithValue(health),
           todayDateProvider.overrideWithValue(testToday),
@@ -442,7 +444,35 @@ void main() {
     // Age 30, median resting heart rate 60: 15.3 × 187 / 60 = 47.7.
     expect(find.text('48 ml/kg/min'), findsOneWidget);
     expect(find.text('From your resting heart rate and age'), findsOneWidget);
-    expect(find.text('VO2 max · Rough estimate'), findsOneWidget);
+    expect(
+      find.text('VO2 max · Rough estimate · Add sex, height and weight in Settings'),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('with sex, height and weight too, the estimate is a range like Fitbit', (
+    tester,
+  ) async {
+    // Two weeks of data: enough for an estimate, not yet for a change.
+    final rows = [
+      for (var i = 0; i < 14; i++)
+        DailyMetrics(
+          date: testToday.subtract(Duration(days: i)),
+          restingHr: 60,
+          activeZoneMin: 30,
+        ),
+    ];
+    await showToday(
+      tester,
+      FakeHealthRepository(rows: rows),
+      birthYear: 1996,
+      body: const BodyDetails(sex: Sex.male, heightCm: 180, weightKg: 81),
+    );
+    await tester.scrollUntilVisible(find.byKey(const Key('cardio-fitness-card')), 200);
+    // Jurca et al. 2005: 3.5 × (18.07 + 2.77 − 3.0 − 4.25 − 1.8 + 3.03) = 51.9.
+    expect(find.text('47–57 ml/kg/min'), findsOneWidget);
+    expect(find.text('From your resting heart rate, activity and profile'), findsOneWidget);
+    expect(find.text('VO2 max · Estimated range'), findsOneWidget);
   });
 
   testWidgets('without Fitbit or a birth year, the card asks for one', (tester) async {

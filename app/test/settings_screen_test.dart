@@ -10,6 +10,7 @@ import 'package:wearable_companion/data/providers.dart';
 import 'package:wearable_companion/features/settings/settings_screen.dart';
 import 'package:wearable_companion/features/trends/domain/trends.dart';
 
+import 'package:wearable_companion/data/profile_repository.dart';
 import 'support/fake_repositories.dart';
 import 'support/stage5_harness.dart';
 
@@ -163,5 +164,34 @@ void main() {
     await tester.pumpAndSettle();
     expect(profile.birthYearUpdates, [1996, null]);
     expect(find.text('Birth year'), findsOneWidget);
+  });
+
+  testWidgets('sex, height and weight can be saved, rejected when out of range, and removed', (
+    tester,
+  ) async {
+    final profile = FakeProfileRepository(coachConsented: true);
+    await startStage5(tester, screen: const SettingsScreen(), profile: profile);
+    await tapAction(tester, 'Sex, height and weight');
+    await tester.tap(find.text('Female'));
+    await tester.enterText(find.byKey(const Key('height-field')), '90');
+    await tester.enterText(find.byKey(const Key('weight-field')), '61,5');
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
+    expect(find.text('Enter a height between 100 and 250 cm.'), findsOneWidget);
+    expect(profile.bodyUpdates, isEmpty);
+
+    await tester.enterText(find.byKey(const Key('height-field')), '168');
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
+    expect(profile.bodyUpdates.single.sex, Sex.female);
+    expect(profile.bodyUpdates.single.heightCm, 168);
+    expect(profile.bodyUpdates.single.weightKg, 61.5);
+    expect(find.text('Female · 168 cm · 61.5 kg'), findsOneWidget);
+
+    await tapAction(tester, 'Female · 168 cm · 61.5 kg');
+    await tester.tap(find.text('Remove'));
+    await tester.pumpAndSettle();
+    expect(profile.bodyUpdates.last.isEmpty, isTrue);
+    expect(find.text('Sex, height and weight'), findsOneWidget);
   });
 }

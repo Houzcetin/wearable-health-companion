@@ -12,6 +12,7 @@ import '../../core/demo/demo_mode.dart';
 import '../../core/widgets/connect_prompt.dart';
 import '../../core/widgets/usual_range_bar.dart';
 import '../../data/daily_metrics.dart';
+import '../../data/profile_repository.dart';
 import '../../data/providers.dart';
 import '../devices/device_battery_bar.dart';
 import '../workouts/ui/workout_today_card.dart';
@@ -277,12 +278,20 @@ class _TodayScreenState extends ConsumerState<TodayScreen>
     ];
   }
 
-  /// Fitbit's score when there is one, otherwise the app's own estimate from
-  /// resting heart rate and birth year, otherwise a nudge to add a birth year.
+  /// Fitbit's score when there is one, otherwise the app's own estimate (a
+  /// range like Fitbit's from resting heart rate, activity, age, sex, height and
+  /// weight, or a rough one from resting heart rate and age alone), otherwise a
+  /// nudge to add a birth year.
   List<Widget> _cardioFitness(List<DailyMetrics> rows, DateTime today) {
-    final birthYear = ref.watch(profileProvider).value?.birthYear;
+    final profile = ref.watch(profileProvider).value;
+    final birthYear = profile?.birthYear;
     final fitness = latestCardioFitness(rows, today) ??
-        estimateCardioFitness(rows, today, birthYear);
+        estimateCardioFitness(
+          rows,
+          today,
+          birthYear: birthYear,
+          body: profile?.body ?? const BodyDetails(),
+        );
     if (fitness == null) {
       if (birthYear != null || estimateWindowEnd(rows, today) == null) return [];
       return [
@@ -298,15 +307,20 @@ class _TodayScreenState extends ConsumerState<TodayScreen>
         ),
       ];
     }
+    final rough = fitness.estimated && !fitness.isRange;
     return [
       const SizedBox(height: AppSpace.m),
       _MetricCard(
         key: const Key('cardio-fitness-card'),
         color: AppColors.points,
         title: 'Cardio fitness',
-        value: '${_number(fitness.value)} ml/kg/min',
+        value: fitness.isRange
+            ? '${_number(fitness.low!)}–${_number(fitness.high!)} ml/kg/min'
+            : '${_number(fitness.value)} ml/kg/min',
         comparison: _fitnessChange(fitness),
         secondary: _fitnessDetail(fitness, today),
+        // The rough estimate gets closer with sex, height and weight.
+        onTap: rough ? () => context.go('/settings') : null,
       ),
     ];
   }
@@ -546,20 +560,29 @@ String _shortDate(DateTime date) => DateFormat('EEE d MMM', 'en_US').format(date
 String _fitnessChange(CardioFitness fitness) {
   final change = fitness.change;
   if (change == null) {
-    return fitness.estimated
-        ? 'From your resting heart rate and age'
-        : 'Your latest cardio fitness score';
+    if (!fitness.estimated) return 'Your latest cardio fitness score';
+    return fitness.isRange
+        ? 'From your resting heart rate, activity and profile'
+        : 'From your resting heart rate and age';
   }
   final since = _shortDate(fitness.since!);
   if (change.abs() < 0.5) return 'Steady since $since';
   return '${change > 0 ? 'Up' : 'Down'} ${_number(change.abs())} since $since';
 }
 
-/// "VO2 max · Fitbit estimate · Good", or "VO2 max · Rough estimate" for
-/// the app's own, with the reading's date when it is not today.
+/// "VO2 max · Fitbit estimate · Good", or for the app's own "VO2 max ·
+/// Estimated range" or "VO2 max · Rough estimate · Add height and weight in
+/// Settings", with the reading's date when it is not today.
 String _fitnessDetail(CardioFitness fitness, DateTime today) => [
   'VO2 max',
-  if (fitness.estimated) 'Rough estimate' else 'Fitbit estimate',
+  if (!fitness.estimated)
+    'Fitbit estimate'
+  else if (fitness.isRange)
+    'Estimated range'
+  else ...[
+    'Rough estimate',
+    'Add sex, height and weight in Settings',
+  ],
   ?fitness.level,
   if (fitness.date != civilDate(today)) 'from ${_shortDate(fitness.date)}',
 ].join(' · ');
