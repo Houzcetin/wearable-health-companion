@@ -12,8 +12,11 @@ import '../../core/demo/demo_mode.dart';
 import '../../core/widgets/connect_prompt.dart';
 import '../../core/widgets/usual_range_bar.dart';
 import '../../data/daily_metrics.dart';
+import '../../data/fitness_test_repository.dart';
 import '../../data/providers.dart';
 import '../devices/device_battery_bar.dart';
+import '../fitness_test/domain/fitness_tests.dart';
+import '../fitness_test/fitness_test_screens.dart';
 import '../workouts/ui/workout_today_card.dart';
 import 'domain/cardio_fitness.dart';
 import 'domain/readiness.dart';
@@ -69,6 +72,7 @@ class _TodayScreenState extends ConsumerState<TodayScreen>
     ref.invalidate(todayDateProvider);
     ref.invalidate(connectionProvider);
     ref.invalidate(todayDataProvider);
+    ref.invalidate(fitnessTestsProvider);
     try {
       await ref.read(todayDataProvider.future);
     } catch (_) {
@@ -277,12 +281,16 @@ class _TodayScreenState extends ConsumerState<TodayScreen>
     ];
   }
 
-  /// Fitbit's score when there is one, otherwise the app's own estimate from
-  /// resting heart rate and birth year, otherwise a nudge to add a birth year.
+  /// A recent fitness test first, then Fitbit's score, then the app's own
+  /// estimate from resting heart rate and birth year, otherwise a nudge to add
+  /// a birth year.
   List<Widget> _cardioFitness(List<DailyMetrics> rows, DateTime today) {
     final birthYear = ref.watch(profileProvider).value?.birthYear;
-    final fitness = latestCardioFitness(rows, today) ??
+    final tests = ref.watch(fitnessTestsProvider).value ?? const <FitnessTest>[];
+    final other = latestCardioFitness(rows, today) ??
         estimateCardioFitness(rows, today, birthYear);
+    final test = latestTestFitness(tests, today);
+    final fitness = test ?? other;
     if (fitness == null) {
       if (birthYear != null || estimateWindowEnd(rows, today) == null) return [];
       return [
@@ -298,6 +306,8 @@ class _TodayScreenState extends ConsumerState<TodayScreen>
         ),
       ];
     }
+    void openTests() => showFitnessTestPicker(context, baseline: fitness);
+    final retestOn = test?.date.add(const Duration(days: retestAfterDays));
     return [
       const SizedBox(height: AppSpace.m),
       _MetricCard(
@@ -305,8 +315,21 @@ class _TodayScreenState extends ConsumerState<TodayScreen>
         color: AppColors.points,
         title: 'Cardio fitness',
         value: '${_number(fitness.value)} ml/kg/min',
-        comparison: _fitnessChange(fitness),
+        comparison: test == null ? _fitnessChange(fitness) : _testChange(test, other),
         secondary: _fitnessDetail(fitness, today),
+        footer: retestOn != null && retestOn.isAfter(civilDate(today))
+            ? _RetestRow(date: retestOn, onTap: openTests)
+            : _TestPrompt(
+                title: test != null
+                    ? 'Time to test again'
+                    : 'Measure it with a fitness test',
+                subtitle: switch (fitness.source) {
+                  FitnessSource.test => '6 weeks since your last test',
+                  FitnessSource.fitbit => "Check Fitbit's estimate with a field test",
+                  FitnessSource.estimate => 'Much closer than this estimate',
+                },
+                onTap: openTests,
+              ),
       ),
     ];
   }
@@ -546,20 +569,37 @@ String _shortDate(DateTime date) => DateFormat('EEE d MMM', 'en_US').format(date
 String _fitnessChange(CardioFitness fitness) {
   final change = fitness.change;
   if (change == null) {
-    return fitness.estimated
-        ? 'From your resting heart rate and age'
-        : 'Your latest cardio fitness score';
+    return switch (fitness.source) {
+      FitnessSource.estimate => 'From your resting heart rate and age',
+      FitnessSource.fitbit => 'Your latest cardio fitness score',
+      FitnessSource.test => 'Your first fitness test',
+    };
   }
   final since = _shortDate(fitness.since!);
   if (change.abs() < 0.5) return 'Steady since $since';
   return '${change > 0 ? 'Up' : 'Down'} ${_number(change.abs())} since $since';
 }
 
-/// "VO2 max · Fitbit estimate · Good", or "VO2 max · Rough estimate" for
-/// the app's own, with the reading's date when it is not today.
+/// A test compares with the one before it, or else with the value it
+/// replaces on the card.
+String _testChange(CardioFitness test, CardioFitness? other) {
+  if (test.change != null || other == null) return _fitnessChange(test);
+  final change = test.value - other.value;
+  final name = other.estimated ? 'the rough estimate' : "Fitbit's estimate";
+  if (change.abs() < 0.5) return 'Close to $name';
+  return '${change > 0 ? 'Up' : 'Down'} ${_number((change.abs() * 10).round() / 10)} from $name';
+}
+
+/// "VO2 max · Fitbit estimate · Good", "VO2 max · Your test · 12-minute run",
+/// or "VO2 max · Rough estimate" for the app's own, with the reading's date
+/// when it is not today.
 String _fitnessDetail(CardioFitness fitness, DateTime today) => [
   'VO2 max',
-  if (fitness.estimated) 'Rough estimate' else 'Fitbit estimate',
+  switch (fitness.source) {
+    FitnessSource.estimate => 'Rough estimate',
+    FitnessSource.fitbit => 'Fitbit estimate',
+    FitnessSource.test => 'Your test · ${guideFor(fitness.testKind!).title}',
+  },
   ?fitness.level,
   if (fitness.date != civilDate(today)) 'from ${_shortDate(fitness.date)}',
 ].join(' · ');
@@ -679,4 +719,95 @@ class _DateLabel extends StatelessWidget {
     DateFormat('EEEE d MMMM', 'en_US').format(date).toUpperCase(),
     style: AppType.label(color: Theme.of(context).colorScheme.onSurfaceVariant),
   );
+}
+
+/// Inside the Cardio fitness card: opens the fitness tests.
+class _TestPrompt extends StatelessWidget {
+  const _TestPrompt({required this.title, required this.subtitle, required this.onTap});
+  final String title, subtitle;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final amber = FitnessColors.of(context);
+    return Padding(
+      padding: const EdgeInsets.only(top: AppSpace.m),
+      child: Material(
+        color: amber.tint,
+        borderRadius: BorderRadius.circular(AppRadius.inset),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          key: const Key('fitness-test-prompt'),
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+            child: Row(
+              children: [
+                Container(
+                  width: 36,
+                  height: 36,
+                  decoration: BoxDecoration(
+                    color: FitnessColors.solid,
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: const Icon(Icons.timer_outlined, size: 20, color: AppColors.ink),
+                ),
+                const SizedBox(width: AppSpace.m),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(title, style: theme.textTheme.titleSmall?.copyWith(
+                        fontSize: 15, fontWeight: FontWeight.w700)),
+                      Text(subtitle, style: theme.textTheme.bodySmall?.copyWith(
+                        fontSize: 13, color: theme.colorScheme.onSurfaceVariant)),
+                    ],
+                  ),
+                ),
+                Icon(Icons.chevron_right, color: theme.colorScheme.onSurfaceVariant),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Under a recent test: when to test again, and a way to the tests.
+class _RetestRow extends StatelessWidget {
+  const _RetestRow({required this.date, required this.onTap});
+  final DateTime date;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final muted = theme.colorScheme.onSurfaceVariant;
+    return Container(
+      margin: const EdgeInsets.only(top: AppSpace.m),
+      padding: const EdgeInsets.only(top: AppSpace.xs),
+      decoration: BoxDecoration(
+        border: Border(top: BorderSide(color: theme.colorScheme.outlineVariant)),
+      ),
+      child: Row(
+        children: [
+          Icon(Icons.event_outlined, size: 18, color: muted),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(
+              'Test again from ${_shortDate(date)}',
+              style: theme.textTheme.bodySmall?.copyWith(fontSize: 13, color: muted),
+            ),
+          ),
+          TextButton(
+            key: const Key('fitness-test-tests'),
+            onPressed: onTap,
+            child: const Text('Tests'),
+          ),
+        ],
+      ),
+    );
+  }
 }

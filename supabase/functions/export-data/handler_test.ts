@@ -131,6 +131,12 @@ Deno.test("export projects identity and connection fields, scopes every table an
     queries.find((url) => url.pathname.endsWith("point_events"))?.searchParams.get("order"),
     "date.asc,id.asc",
   );
+  // Fitness tests the user entered, oldest first.
+  assertEquals(body.fitness_tests, [{ id: 1 }]);
+  assertEquals(
+    queries.find((url) => url.pathname.endsWith("fitness_tests"))?.searchParams.get("order"),
+    "tested_on.asc,id.asc",
+  );
   const workoutQueries = queries.filter((url) => url.pathname.endsWith("workouts"));
   assertEquals(workoutQueries.map((url) => url.searchParams.get("order")), [
     "started_at.asc,id.asc",
@@ -157,6 +163,7 @@ Deno.test("export returns null for an absent connection and requires a session",
   assertEquals(body.workouts, []);
   assertEquals([body.character, body.daily_rings, body.point_events], [null, [], []]);
   assertEquals([body.friendships, body.high_fives_sent, body.challenges], [[], [], []]);
+  assertEquals(body.fitness_tests, []);
   assertEquals(
     (await handler(request(), { userId: () => Promise.reject(new HttpError(401, "unauthorized")) }))
       .status,

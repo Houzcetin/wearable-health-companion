@@ -1,4 +1,9 @@
 import '../../../data/daily_metrics.dart';
+import '../../../data/fitness_test_repository.dart';
+import '../../fitness_test/domain/fitness_tests.dart';
+
+/// Where a cardio fitness value comes from.
+enum FitnessSource { fitbit, estimate, test }
 
 /// Fitbit's cardio fitness score (VO2 max) for the Today card: the latest
 /// reading and how it moved since one at least [minSpanDays] earlier.
@@ -9,7 +14,8 @@ class CardioFitness {
     this.level,
     this.change,
     this.since,
-    this.estimated = false,
+    this.source = FitnessSource.fitbit,
+    this.testKind,
   });
 
   /// ml/kg/min, as Google sends it.
@@ -23,8 +29,13 @@ class CardioFitness {
   final double? change;
   final DateTime? since;
 
-  /// True for the app's own estimate, false for Fitbit's score.
-  final bool estimated;
+  final FitnessSource source;
+
+  /// The kind of test, for a test result.
+  final FitnessTestKind? testKind;
+
+  /// True for the app's own estimate from resting heart rate.
+  bool get estimated => source == FitnessSource.estimate;
 }
 
 /// Readings closer together than this are not compared: VO2 max moves slowly.
@@ -119,7 +130,7 @@ CardioFitness? estimateCardioFitness(
     date: now,
     change: earlier == null ? null : value - earlier,
     since: earlier == null ? null : sinceDate,
-    estimated: true,
+    source: FitnessSource.estimate,
   );
 }
 
@@ -133,4 +144,35 @@ DateTime? estimateWindowEnd(List<DailyMetrics> rows, DateTime today) {
     ..sort();
   if (dates.isEmpty) return null;
   return today.difference(dates.last).inDays < estimateWindowDays ? dates.last : null;
+}
+
+/// A test result counts on Today for this long; then Fitbit's score or the
+/// estimate takes over again, with a nudge to retest.
+const maxTestAgeDays = 120;
+
+/// The latest test within [maxTestAgeDays], or null. Its change compares
+/// with the test before it, when there is one.
+CardioFitness? latestTestFitness(List<FitnessTest> tests, DateTime today) {
+  final end = civilDate(today);
+  final sorted = tests.where((test) => !civilDate(test.testedOn).isAfter(end)).toList()
+    ..sort((a, b) => civilDate(b.testedOn).compareTo(civilDate(a.testedOn)));
+  if (sorted.isEmpty) return null;
+  final latest = sorted.first;
+  final latestDate = civilDate(latest.testedOn);
+  if (end.difference(latestDate).inDays > maxTestAgeDays) return null;
+  final earlier = sorted
+      .skip(1)
+      .where((test) => civilDate(test.testedOn).isBefore(latestDate))
+      .firstOrNull;
+  return CardioFitness(
+    value: latest.vo2Max,
+    date: latestDate,
+    change: earlier == null ? null : ((latest.vo2Max - earlier.vo2Max) * 10).round() / 10,
+    since: earlier == null ? null : civilDate(earlier.testedOn),
+    level: latest.age == null
+        ? null
+        : LevelBands.forPerson(latest.age!, latest.sex).levelOf(latest.vo2Max).label,
+    source: FitnessSource.test,
+    testKind: latest.kind,
+  );
 }

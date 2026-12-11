@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/misc.dart' show Override;
 
 import '../../data/challenges_repository.dart';
 import '../../data/device_repository.dart';
+import '../../data/fitness_test_repository.dart';
 import '../../data/friends_repository.dart';
 import '../../data/game_repository.dart';
 import '../../data/providers.dart';
@@ -31,6 +32,7 @@ List<Override> demoOverrides({DateTime Function()? clock}) {
     healthRepositoryProvider.overrideWithValue(DemoHealthRepository()),
     coachRepositoryProvider.overrideWithValue(DemoCoachRepository()),
     deviceRepositoryProvider.overrideWithValue(DemoDeviceRepository()),
+    fitnessTestRepositoryProvider.overrideWithValue(InMemoryFitnessTestRepository()),
     gameRepositoryProvider.overrideWithValue(const DemoGameRepository()),
     friendsRepositoryProvider.overrideWithValue(DemoFriendsRepository()),
     challengesRepositoryProvider.overrideWithValue(DemoChallengesRepository()),
