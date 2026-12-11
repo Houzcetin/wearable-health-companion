@@ -974,6 +974,7 @@ class _LevelScale extends StatelessWidget {
                 top: 6,
                 height: 10,
                 child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     for (var i = 0; i < 5; i++) ...[
                       if (i > 0) const SizedBox(width: 4),
@@ -986,6 +987,7 @@ class _LevelScale extends StatelessWidget {
                             scaleX: t,
                             alignment: Alignment.centerLeft,
                             child: DecoratedBox(
+                              key: Key('level-band-$i'),
                               decoration: BoxDecoration(
                                 color: i <= filled ? _colors[i] : scheme.surfaceContainerHigh,
                                 borderRadius: BorderRadius.circular(5),

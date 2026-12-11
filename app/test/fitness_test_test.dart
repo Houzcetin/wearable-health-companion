@@ -201,6 +201,10 @@ void main() {
       '43.5',
     );
     expect(find.text('men aged 30–39'), findsOneWidget);
+    // All five bands are drawn, not only the marker.
+    for (var i = 0; i < 5; i++) {
+      expect(tester.getSize(find.byKey(Key('level-band-$i'))).height, 10);
+    }
     // Age 30, resting heart rate 60: the estimate was 48.
     expect(find.text('4.5 below your rough estimate'), findsOneWidget);
 
