@@ -110,7 +110,9 @@ Verified on 2026-11-19: Xcode build and Google sign-in on an iPhone 17 Pro (iOS 
 
 ## iPhone without a Mac: Codemagic + TestFlight
 
-`codemagic.yaml` at the repo root has one workflow, `ios-testflight`. It builds a release ipa on a Codemagic Mac, signs it for App Store distribution, and uploads it to App Store Connect for **TestFlight Internal Testing only**. It never submits to App Store review. It runs only when started from the Codemagic dashboard.
+`codemagic.yaml` at the repo root has one workflow, `ios-testflight`. It builds a release ipa on a Codemagic Mac, signs it for App Store distribution, and uploads it to App Store Connect for TestFlight, for internal testers and for external groups with a public link. It never submits to App Store review.
+
+**Public link (external testing).** Internal testers need the invitation email. For anyone else, or when that email does not arrive, use an external group: App Store Connect > TestFlight > External Testing > a group > add a build, then turn on **Public Link** in the group. Adding the first build sends it to Beta App Review (often about a day); later builds of the same version usually pass faster. Before that, fill in TestFlight > **Test Information**: beta app description, feedback email, contact details, a privacy policy URL, and **sign-in information for the reviewer**, since the app opens behind Google sign-in. Builds made before this change were marked internal only and cannot join an external group; start a new build. It runs only when started from the Codemagic dashboard.
 
 Needs an active Apple Developer Program membership. Set up once (values go in Codemagic, never in git):
 
