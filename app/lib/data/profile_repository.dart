@@ -20,6 +20,8 @@ class Profile {
     this.coachConsentAt,
     this.birthYear,
     this.sex,
+    this.heightCm,
+    this.weightKg,
   });
   factory Profile.fromJson(Map<String, dynamic> json) => Profile(
     userId: json['user_id'] as String,
@@ -33,6 +35,8 @@ class Profile {
         : DateTime.parse(json['coach_consent_at'] as String),
     birthYear: (json['birth_year'] as num?)?.toInt(),
     sex: Sex.fromCode(json['sex']),
+    heightCm: (json['height_cm'] as num?)?.toInt(),
+    weightKg: (json['weight_kg'] as num?)?.toDouble(),
   );
   final String userId;
   final String timezone;
@@ -42,8 +46,14 @@ class Profile {
   /// Optional; only used to estimate cardio fitness when Fitbit has no value.
   final int? birthYear;
 
-  /// Optional; only used to compare cardio fitness with norms for age and sex.
+  /// Optional; only used for cardio fitness: with [birthYear] they give the
+  /// fuller estimate, and sex picks the norms its level comes from.
   final Sex? sex;
+  final int? heightCm;
+  final double? weightKg;
+
+  BodyDetails get body =>
+      BodyDetails(sex: sex, heightCm: heightCm, weightKg: weightKg);
 
   /// Coach consent that covers the current provider.
   bool get hasCoachConsent =>
@@ -60,9 +70,23 @@ abstract class ProfileRepository {
   /// Sets or, with null, clears the optional birth year.
   Future<void> setBirthYear(String userId, int? year);
 
-  /// Sets or, with null, clears the optional sex.
-  Future<void> setSex(String userId, Sex? sex);
+  /// Sets the optional sex, height and weight together; null clears one.
+  Future<void> setBody(String userId, BodyDetails body);
 }
+
+/// Sex, height and weight as people enter them in Settings.
+class BodyDetails {
+  const BodyDetails({this.sex, this.heightCm, this.weightKg});
+  final Sex? sex;
+  final int? heightCm;
+  final double? weightKg;
+
+  bool get isEmpty => sex == null && heightCm == null && weightKg == null;
+}
+
+/// Heights and weights the database accepts.
+const minHeightCm = 100, maxHeightCm = 250;
+const minWeightKg = 25.0, maxWeightKg = 300.0;
 
 /// Birth years the database accepts (people aged about 11 to 126).
 const minBirthYear = 1900, maxBirthYear = 2015;
@@ -84,7 +108,7 @@ class SupabaseProfileRepository implements ProfileRepository {
         .from('profiles')
         .select(
           'user_id,display_name,timezone,health_consent_at,coach_consent_at,'
-          'birth_year,sex',
+          'birth_year,sex,height_cm,weight_kg',
         )
         .eq('user_id', userId)
         .single();
@@ -125,8 +149,21 @@ class SupabaseProfileRepository implements ProfileRepository {
   }
 
   @override
-  Future<void> setSex(String userId, Sex? sex) => _client
-      .from('profiles')
-      .update({'sex': sex?.name})
-      .eq('user_id', userId);
+  Future<void> setBody(String userId, BodyDetails body) async {
+    final height = body.heightCm, weight = body.weightKg;
+    if (height != null && (height < minHeightCm || height > maxHeightCm)) {
+      throw ArgumentError.value(height, 'heightCm');
+    }
+    if (weight != null && (weight < minWeightKg || weight > maxWeightKg)) {
+      throw ArgumentError.value(weight, 'weightKg');
+    }
+    await _client
+        .from('profiles')
+        .update({
+          'sex': body.sex?.name,
+          'height_cm': height,
+          'weight_kg': weight == null ? null : (weight * 10).round() / 10,
+        })
+        .eq('user_id', userId);
+  }
 }

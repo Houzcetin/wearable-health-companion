@@ -125,6 +125,7 @@ void main() {
     List<FitnessTest> tests = const [],
     InMemoryFitnessTestRepository? repository,
     int? birthYear = 1996,
+    double? weightKg,
   }) async {
     tester.view.physicalSize = const Size(1170, 2532);
     tester.view.devicePixelRatio = 3;
@@ -138,7 +139,7 @@ void main() {
           backendConfiguredProvider.overrideWithValue(true),
           authRepositoryProvider.overrideWithValue(auth),
           profileRepositoryProvider.overrideWithValue(
-            FakeProfileRepository(birthYear: birthYear),
+            FakeProfileRepository(birthYear: birthYear, weightKg: weightKg),
           ),
           healthRepositoryProvider.overrideWithValue(FakeHealthRepository(rows: history())),
           fitnessTestRepositoryProvider.overrideWithValue(repo),
@@ -237,6 +238,23 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('cardio-fitness-card')), findsOneWidget);
     expect(find.text('ROCKPORT WALK TEST'), findsNothing);
+  });
+
+  testWidgets('the walk starts from the weight saved in Settings', (tester) async {
+    await showToday(tester, weightKg: 61.3);
+    await openTests(tester);
+    await tester.tap(find.byKey(const Key('test-option-walk_1600m')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('fitness-test-done')));
+    await tester.pumpAndSettle();
+    // 61.3 kg, on the form's half-kilo steps.
+    expect(
+      find.descendant(
+        of: find.byKey(const Key('field-weight')),
+        matching: find.text('61.5 kg', findRichText: true),
+      ),
+      findsOneWidget,
+    );
   });
 
   testWidgets('without a birth year the form asks for an age', (tester) async {

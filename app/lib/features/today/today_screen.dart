@@ -13,6 +13,7 @@ import '../../core/widgets/connect_prompt.dart';
 import '../../core/widgets/usual_range_bar.dart';
 import '../../data/daily_metrics.dart';
 import '../../data/fitness_test_repository.dart';
+import '../../data/profile_repository.dart';
 import '../../data/providers.dart';
 import '../devices/device_battery_bar.dart';
 import '../fitness_test/domain/fitness_tests.dart';
@@ -282,14 +283,20 @@ class _TodayScreenState extends ConsumerState<TodayScreen>
   }
 
   /// A recent fitness test first, then Fitbit's score, then the app's own
-  /// estimate from resting heart rate and birth year, otherwise a nudge to add
-  /// a birth year.
+  /// estimate (a range like Fitbit's from resting heart rate, activity, age,
+  /// sex, height and weight, or a rough one from resting heart rate and age
+  /// alone), otherwise a nudge to add a birth year.
   List<Widget> _cardioFitness(List<DailyMetrics> rows, DateTime today) {
     final profile = ref.watch(profileProvider).value;
     final birthYear = profile?.birthYear;
     final tests = ref.watch(fitnessTestsProvider).value ?? const <FitnessTest>[];
     final latest = latestCardioFitness(rows, today) ??
-        estimateCardioFitness(rows, today, birthYear);
+        estimateCardioFitness(
+          rows,
+          today,
+          birthYear,
+          body: profile?.body ?? const BodyDetails(),
+        );
     final other = latest == null
         ? null
         : withNormLevel(
@@ -315,6 +322,11 @@ class _TodayScreenState extends ConsumerState<TodayScreen>
       ];
     }
     void openTests() => showFitnessTestPicker(context, baseline: fitness);
+    // The rough estimate gets closer with sex, height and weight.
+    final body = profile?.body;
+    final askBody = fitness.estimated &&
+        !fitness.isRange &&
+        (body?.sex == null || body?.heightCm == null || body?.weightKg == null);
     final retestOn = test?.date.add(const Duration(days: retestAfterDays));
     return [
       const SizedBox(height: AppSpace.m),
@@ -322,9 +334,12 @@ class _TodayScreenState extends ConsumerState<TodayScreen>
         key: const Key('cardio-fitness-card'),
         color: AppColors.points,
         title: 'Cardio fitness',
-        value: '${_number(fitness.value)} ml/kg/min',
+        value: fitness.isRange
+            ? '${_number(fitness.low!)}–${_number(fitness.high!)} ml/kg/min'
+            : '${_number(fitness.value)} ml/kg/min',
         comparison: test == null ? _fitnessChange(fitness) : _testChange(test, other),
-        secondary: _fitnessDetail(fitness, today),
+        secondary: _fitnessDetail(fitness, today, askBody: askBody),
+        onTap: askBody ? () => context.go('/settings') : null,
         footer: retestOn != null && retestOn.isAfter(civilDate(today))
             ? _RetestRow(date: retestOn, onTap: openTests)
             : _TestPrompt(
@@ -578,7 +593,9 @@ String _fitnessChange(CardioFitness fitness) {
   final change = fitness.change;
   if (change == null) {
     return switch (fitness.source) {
-      FitnessSource.estimate => 'From your resting heart rate and age',
+      FitnessSource.estimate => fitness.isRange
+          ? 'From your resting heart rate, activity and profile'
+          : 'From your resting heart rate and age',
       FitnessSource.fitbit => 'Your latest cardio fitness score',
       FitnessSource.test => 'Your first fitness test',
     };
@@ -599,17 +616,23 @@ String _testChange(CardioFitness test, CardioFitness? other) {
 }
 
 /// "VO2 max · Fitbit estimate · Good", "VO2 max · Your test · 12-minute run",
-/// or "VO2 max · Rough estimate" for the app's own, with the reading's date
-/// when it is not today.
-String _fitnessDetail(CardioFitness fitness, DateTime today) => [
+/// or for the app's own "VO2 max · Estimated range" or "VO2 max · Rough
+/// estimate", with the reading's date when it is not today. With [askBody],
+/// it ends by saying what makes the rough estimate closer.
+String _fitnessDetail(
+  CardioFitness fitness,
+  DateTime today, {
+  bool askBody = false,
+}) => [
   'VO2 max',
   switch (fitness.source) {
-    FitnessSource.estimate => 'Rough estimate',
+    FitnessSource.estimate => fitness.isRange ? 'Estimated range' : 'Rough estimate',
     FitnessSource.fitbit => 'Fitbit estimate',
     FitnessSource.test => 'Your test · ${guideFor(fitness.testKind!).title}',
   },
   ?fitness.level,
   if (fitness.date != civilDate(today)) 'from ${_shortDate(fitness.date)}',
+  if (askBody) 'Add sex, height and weight in Settings',
 ].join(' · ');
 String _lastSynced(DateTime? timestamp) => timestamp == null
     ? 'Last synced: never'

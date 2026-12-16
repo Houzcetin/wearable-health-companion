@@ -166,19 +166,32 @@ void main() {
     expect(find.text('Birth year'), findsOneWidget);
   });
 
-  testWidgets('sex can be chosen and removed', (tester) async {
+  testWidgets('sex, height and weight can be saved, rejected when out of range, and removed', (
+    tester,
+  ) async {
     final profile = FakeProfileRepository(coachConsented: true);
     await startStage5(tester, screen: const SettingsScreen(), profile: profile);
-    await tapAction(tester, 'Sex');
-    await tester.tap(find.byKey(const Key('sex-female')));
+    await tapAction(tester, 'Sex, height and weight');
+    await tester.tap(find.text('Female'));
+    await tester.enterText(find.byKey(const Key('height-field')), '90');
+    await tester.enterText(find.byKey(const Key('weight-field')), '61,5');
+    await tester.tap(find.text('Save'));
     await tester.pumpAndSettle();
-    expect(profile.sexUpdates, [Sex.female]);
-    expect(find.text('Sex: Female'), findsOneWidget);
+    expect(find.text('Enter a height between 100 and 250 cm.'), findsOneWidget);
+    expect(profile.bodyUpdates, isEmpty);
 
-    await tapAction(tester, 'Sex: Female');
+    await tester.enterText(find.byKey(const Key('height-field')), '168');
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
+    expect(profile.bodyUpdates.single.sex, Sex.female);
+    expect(profile.bodyUpdates.single.heightCm, 168);
+    expect(profile.bodyUpdates.single.weightKg, 61.5);
+    expect(find.text('Female · 168 cm · 61.5 kg'), findsOneWidget);
+
+    await tapAction(tester, 'Female · 168 cm · 61.5 kg');
     await tester.tap(find.text('Remove'));
     await tester.pumpAndSettle();
-    expect(profile.sexUpdates, [Sex.female, null]);
-    expect(find.text('Sex'), findsOneWidget);
+    expect(profile.bodyUpdates.last.isEmpty, isTrue);
+    expect(find.text('Sex, height and weight'), findsOneWidget);
   });
 }

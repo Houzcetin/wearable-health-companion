@@ -14,8 +14,8 @@ import '../devices/device_battery_bar.dart';
 import '../workouts/ui/workout_settings_section.dart';
 import 'export_file.dart';
 import 'widgets/birth_year_tile.dart';
+import 'widgets/body_tile.dart';
 import 'widgets/delete_data_dialog.dart';
-import 'widgets/sex_tile.dart';
 
 class SettingsScreen extends ConsumerStatefulWidget {
   const SettingsScreen({super.key});
@@ -277,7 +277,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   const SectionHeader('Profile'),
                   BirthYearTile(enabled: canAct),
                   const SizedBox(height: AppSpace.s),
-                  SexTile(enabled: canAct),
+                  BodyTile(enabled: canAct),
                   const SizedBox(height: AppSpace.xl),
                   const SectionHeader('Workouts'),
                   const WorkoutSettingsSection(),
