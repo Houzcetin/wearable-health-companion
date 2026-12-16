@@ -202,13 +202,17 @@ class _FitnessTestScreenState extends ConsumerState<FitnessTestScreen> {
     final birthYear = profile?.birthYear;
     final tests = ref.read(fitnessTestsProvider).value ?? const <FitnessTest>[];
     final lastWalk = tests.where((t) => t.weightKg != null).firstOrNull;
+    // The weight in Settings first, on the form's half-kilo steps and range.
+    final savedWeight = profile?.weightKg == null
+        ? null
+        : ((profile!.weightKg! * 2).round() / 2).clamp(35.0, 180.0);
     _ageKnown = birthYear != null;
     _input = TestInput(
       distanceM: 2400,
       runSeconds: 720,
       walkSeconds: 900,
       heartRate: 130,
-      weightKg: lastWalk?.weightKg ?? 75,
+      weightKg: savedWeight ?? lastWalk?.weightKg ?? 75,
       age: birthYear == null
           ? tests.map((t) => t.age).nonNulls.firstOrNull ?? 30
           : (today.year - birthYear).clamp(10, 110),

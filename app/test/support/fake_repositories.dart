@@ -48,12 +48,16 @@ class FakeProfileRepository implements ProfileRepository {
     this.coachConsented = false,
     this.birthYear,
     this.sex,
+    this.heightCm,
+    this.weightKg,
   });
   bool consented, coachConsented;
   int? birthYear;
   Sex? sex;
+  int? heightCm;
+  double? weightKg;
   final birthYearUpdates = <int?>[];
-  final sexUpdates = <Sex?>[];
+  final bodyUpdates = <BodyDetails>[];
   int coachGrants = 0;
   int grants = 0;
   int fetches = 0;
@@ -69,6 +73,8 @@ class FakeProfileRepository implements ProfileRepository {
       coachConsentAt: coachConsented ? coachConsentSince : null,
       birthYear: birthYear,
       sex: sex,
+      heightCm: heightCm,
+      weightKg: weightKg,
     );
   }
 
@@ -79,9 +85,11 @@ class FakeProfileRepository implements ProfileRepository {
   }
 
   @override
-  Future<void> setSex(String userId, Sex? sex) async {
-    sexUpdates.add(sex);
-    this.sex = sex;
+  Future<void> setBody(String userId, BodyDetails body) async {
+    bodyUpdates.add(body);
+    sex = body.sex;
+    heightCm = body.heightCm;
+    weightKg = body.weightKg;
   }
 
   @override

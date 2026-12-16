@@ -57,7 +57,7 @@ class DemoProfileRepository implements ProfileRepository {
   Future<void> setBirthYear(String userId, int? year) async {}
 
   @override
-  Future<void> setSex(String userId, Sex? sex) async {}
+  Future<void> setBody(String userId, BodyDetails body) async {}
 
   @override
   Future<void> grantCoachConsent(String userId) async {}
