@@ -285,10 +285,18 @@ class _TodayScreenState extends ConsumerState<TodayScreen>
   /// estimate from resting heart rate and birth year, otherwise a nudge to add
   /// a birth year.
   List<Widget> _cardioFitness(List<DailyMetrics> rows, DateTime today) {
-    final birthYear = ref.watch(profileProvider).value?.birthYear;
+    final profile = ref.watch(profileProvider).value;
+    final birthYear = profile?.birthYear;
     final tests = ref.watch(fitnessTestsProvider).value ?? const <FitnessTest>[];
-    final other = latestCardioFitness(rows, today) ??
+    final latest = latestCardioFitness(rows, today) ??
         estimateCardioFitness(rows, today, birthYear);
+    final other = latest == null
+        ? null
+        : withNormLevel(
+            latest,
+            birthYear == null ? null : civilDate(today).year - birthYear,
+            profile?.sex,
+          );
     final test = latestTestFitness(tests, today);
     final fitness = test ?? other;
     if (fitness == null) {

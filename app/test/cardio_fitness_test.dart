@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:wearable_companion/data/daily_metrics.dart';
+import 'package:wearable_companion/data/sex.dart';
 import 'package:wearable_companion/features/today/domain/cardio_fitness.dart';
 
 void main() {
@@ -80,6 +81,40 @@ void main() {
       // 15.3 × 187 / 66 = 43.4 -> 43; now 48.
       expect(fitness.change, 5);
       expect(fitness.since, DateTime.utc(2026, 11, 16));
+    });
+  });
+
+  group('norm level', () {
+    final fitbit = CardioFitness(
+      value: 42,
+      date: DateTime.utc(2026, 11, 10),
+      level: 'Good',
+      change: 1.5,
+      since: DateTime.utc(2026, 10, 23),
+    );
+
+    test('replaces Fitbit\'s level with the test norms', () {
+      final fitness = withNormLevel(fitbit, 30, Sex.female);
+      expect(fitness.level, 'Excellent');
+      expect(fitness.value, 42);
+      expect(fitness.change, 1.5);
+      expect(fitness.since, DateTime.utc(2026, 10, 23));
+      expect(fitness.source, FitnessSource.fitbit);
+    });
+
+    test('keeps Fitbit\'s level without an age or sex', () {
+      expect(withNormLevel(fitbit, null, Sex.male).level, 'Good');
+      expect(withNormLevel(fitbit, 30, null).level, 'Good');
+    });
+
+    test('leaves a test result as it was saved', () {
+      final test = CardioFitness(
+        value: 42,
+        date: DateTime.utc(2026, 11, 10),
+        level: 'Good',
+        source: FitnessSource.test,
+      );
+      expect(withNormLevel(test, 30, Sex.female).level, 'Good');
     });
   });
 }

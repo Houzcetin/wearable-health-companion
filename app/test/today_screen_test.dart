@@ -10,6 +10,7 @@ import 'package:wearable_companion/features/trends/domain/trends.dart';
 import 'package:wearable_companion/data/daily_metrics.dart';
 import 'package:wearable_companion/data/health_repository.dart';
 import 'package:wearable_companion/data/providers.dart';
+import 'package:wearable_companion/data/sex.dart';
 import 'package:wearable_companion/features/today/today_screen.dart';
 
 import 'support/fake_repositories.dart';
@@ -20,6 +21,7 @@ void main() {
     WidgetTester tester,
     FakeHealthRepository health, {
     int? birthYear,
+    Sex? sex,
   }) async {
     final auth = FakeAuthRepository();
     addTearDown(auth.close);
@@ -29,7 +31,7 @@ void main() {
           backendConfiguredProvider.overrideWithValue(true),
           authRepositoryProvider.overrideWithValue(auth),
           profileRepositoryProvider.overrideWithValue(
-            FakeProfileRepository(birthYear: birthYear),
+            FakeProfileRepository(birthYear: birthYear, sex: sex),
           ),
           healthRepositoryProvider.overrideWithValue(health),
           todayDateProvider.overrideWithValue(testToday),
@@ -443,6 +445,46 @@ void main() {
     expect(find.text('48 ml/kg/min'), findsOneWidget);
     expect(find.text('From your resting heart rate and age'), findsOneWidget);
     expect(find.text('VO2 max · Rough estimate'), findsOneWidget);
+  });
+
+  testWidgets('with a birth year and sex, Fitbit VO2 max uses the test norms', (
+    tester,
+  ) async {
+    final rows = [
+      ...history(),
+      DailyMetrics(
+        date: testToday.subtract(const Duration(days: 2)),
+        vo2Max: 42,
+        cardioFitnessLevel: 'GOOD',
+      ),
+    ];
+    // A woman aged 30: 42 is above the Excellent edge (37.1), so the
+    // card shows the app's verdict, not Fitbit's "Good".
+    await showToday(
+      tester,
+      FakeHealthRepository(rows: rows),
+      birthYear: 1996,
+      sex: Sex.female,
+    );
+    await tester.scrollUntilVisible(find.byKey(const Key('cardio-fitness-card')), 200);
+    expect(
+      find.text('VO2 max · Fitbit estimate · Excellent · from Tue 10 Nov'),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('the rough estimate gets a level with a birth year and sex', (
+    tester,
+  ) async {
+    await showToday(
+      tester,
+      FakeHealthRepository(rows: history()),
+      birthYear: 1996,
+      sex: Sex.male,
+    );
+    await tester.scrollUntilVisible(find.byKey(const Key('cardio-fitness-card')), 200);
+    // A man aged 30: 48 sits between 44.9 and 50.9.
+    expect(find.text('VO2 max · Rough estimate · Very good'), findsOneWidget);
   });
 
   testWidgets('without Fitbit or a birth year, the card asks for one', (tester) async {

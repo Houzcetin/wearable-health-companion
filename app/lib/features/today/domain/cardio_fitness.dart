@@ -176,3 +176,22 @@ CardioFitness? latestTestFitness(List<FitnessTest> tests, DateTime today) {
     testKind: latest.kind,
   );
 }
+
+/// [fitness] with its level from [LevelBands] for [age] and [sex], the norms
+/// the fitness tests use, so the card gives one verdict on one scale. Fitbit's
+/// own level stays without an age or sex. A test keeps the level from the age
+/// and sex it was taken with.
+CardioFitness withNormLevel(CardioFitness fitness, int? age, Sex? sex) {
+  if (age == null || sex == null || fitness.source == FitnessSource.test) {
+    return fitness;
+  }
+  return CardioFitness(
+    value: fitness.value,
+    date: fitness.date,
+    level: LevelBands.forPerson(age, sex).levelOf(fitness.value).label,
+    change: fitness.change,
+    since: fitness.since,
+    source: fitness.source,
+    testKind: fitness.testKind,
+  );
+}
