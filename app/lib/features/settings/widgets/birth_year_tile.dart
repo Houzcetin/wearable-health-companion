@@ -12,7 +12,8 @@ class BirthYearTile extends ConsumerWidget {
   final bool enabled;
 
   static const explanation =
-      'Only used to estimate your cardio fitness (VO2 max) when Fitbit has no value.';
+      'Only used for your cardio fitness (VO2 max): to estimate it when Fitbit '
+      'has no value and to compare it with norms for your age.';
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {

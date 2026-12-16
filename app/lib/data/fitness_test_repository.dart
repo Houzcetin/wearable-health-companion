@@ -3,6 +3,9 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'daily_metrics.dart';
 import 'providers.dart';
+import 'sex.dart';
+
+export 'sex.dart';
 
 /// The field tests people can do and enter (public.fitness_tests.kind).
 enum FitnessTestKind {
@@ -15,14 +18,6 @@ enum FitnessTestKind {
 
   static FitnessTestKind? fromCode(Object? code) =>
       values.where((kind) => kind.code == code).firstOrNull;
-}
-
-enum Sex {
-  female,
-  male;
-
-  static Sex? fromCode(Object? code) =>
-      values.where((sex) => sex.name == code).firstOrNull;
 }
 
 /// One test result with the inputs its VO2 max came from.

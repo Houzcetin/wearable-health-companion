@@ -6,6 +6,7 @@ import 'package:share_plus/share_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:wearable_companion/core/router.dart';
 import 'package:wearable_companion/data/auth_repository.dart';
+import 'package:wearable_companion/data/profile_repository.dart';
 import 'package:wearable_companion/data/providers.dart';
 import 'package:wearable_companion/features/settings/settings_screen.dart';
 import 'package:wearable_companion/features/trends/domain/trends.dart';
@@ -163,5 +164,21 @@ void main() {
     await tester.pumpAndSettle();
     expect(profile.birthYearUpdates, [1996, null]);
     expect(find.text('Birth year'), findsOneWidget);
+  });
+
+  testWidgets('sex can be chosen and removed', (tester) async {
+    final profile = FakeProfileRepository(coachConsented: true);
+    await startStage5(tester, screen: const SettingsScreen(), profile: profile);
+    await tapAction(tester, 'Sex');
+    await tester.tap(find.byKey(const Key('sex-female')));
+    await tester.pumpAndSettle();
+    expect(profile.sexUpdates, [Sex.female]);
+    expect(find.text('Sex: Female'), findsOneWidget);
+
+    await tapAction(tester, 'Sex: Female');
+    await tester.tap(find.text('Remove'));
+    await tester.pumpAndSettle();
+    expect(profile.sexUpdates, [Sex.female, null]);
+    expect(find.text('Sex'), findsOneWidget);
   });
 }

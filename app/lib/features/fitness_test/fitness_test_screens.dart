@@ -198,7 +198,8 @@ class _FitnessTestScreenState extends ConsumerState<FitnessTestScreen> {
     super.initState();
     final today = civilDate(ref.read(todayDateProvider));
     _date = today;
-    final birthYear = ref.read(profileProvider).value?.birthYear;
+    final profile = ref.read(profileProvider).value;
+    final birthYear = profile?.birthYear;
     final tests = ref.read(fitnessTestsProvider).value ?? const <FitnessTest>[];
     final lastWalk = tests.where((t) => t.weightKg != null).firstOrNull;
     _ageKnown = birthYear != null;
@@ -211,7 +212,7 @@ class _FitnessTestScreenState extends ConsumerState<FitnessTestScreen> {
       age: birthYear == null
           ? tests.map((t) => t.age).nonNulls.firstOrNull ?? 30
           : (today.year - birthYear).clamp(10, 110),
-      sex: tests.firstOrNull?.sex,
+      sex: profile?.sex ?? tests.firstOrNull?.sex,
     );
   }
 
