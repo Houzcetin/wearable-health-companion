@@ -123,6 +123,8 @@ Needs an active Apple Developer Program membership. Set up once (values go in Co
 
 The build writes the git-ignored `ios/Flutter/Google.xcconfig` and `.env.json` from these variables and sets the build number to the latest TestFlight build plus one. `Info.plist` declares `ITSAppUsesNonExemptEncryption = false` (standard HTTPS only), so builds do not wait on export compliance. `.p8`, `.p12` and provisioning files are git-ignored.
 
+**Ad Hoc without TestFlight.** The `ios-adhoc` workflow builds an ipa that installs only on registered iPhones, with no TestFlight invitation or Beta App Review. Set up once: add each iPhone's UDID in Apple Developer > Devices; create an **Ad Hoc** profile for `com.houzcetin.wearablecompanion` with the Apple Distribution certificate and those devices; in Codemagic > Code signing identities > iOS provisioning profiles, fetch it. Adding a device later means regenerating the profile, fetching it again and rebuilding. The workflow uses the same `app_config` variables and publishes nothing; install the ipa from the build's artifacts.
+
 ## Supabase Google sign-in (done 2026-11-12)
 Configured in `supabase/config.toml` under `[auth.external.google]` and pushed with:
 ```

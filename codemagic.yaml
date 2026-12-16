@@ -21,7 +21,7 @@ workflows:
     working_directory: app
     integrations:
       app_store_connect: codemagic_asc
-    environment:
+    environment: &ios_env
       flutter: 3.50.0
       xcode: latest
       cocoapods: default
@@ -31,7 +31,8 @@ workflows:
       groups:
         - app_config
     scripts:
-      - name: Check required variables
+      - &check_vars
+        name: Check required variables
         script: |
           missing=0
           for name in SUPABASE_URL SUPABASE_PUBLISHABLE_KEY GOOGLE_WEB_CLIENT_ID GOOGLE_IOS_CLIENT_ID APP_STORE_APPLE_ID; do
@@ -41,7 +42,8 @@ workflows:
             fi
           done
           exit $missing
-      - name: Write app configuration (git-ignored files)
+      - &write_config
+        name: Write app configuration (git-ignored files)
         script: |
           # Google sign-in settings read by ios/Flutter/Release.xcconfig.
           CLIENT_PREFIX="${GOOGLE_IOS_CLIENT_ID%.apps.googleusercontent.com}"
@@ -59,13 +61,16 @@ workflows:
               json.dump({k: os.environ[k] for k in keys}, f)
           PY
           echo "Wrote ios/Flutter/Google.xcconfig and .env.json"
-      - name: Get Flutter packages
+      - &pub_get
+        name: Get Flutter packages
         script: flutter pub get
-      - name: Install pods
+      - &pods
+        name: Install pods
         script: |
           cd ios
           pod install --repo-update
-      - name: Set up code signing settings on Xcode project
+      - &use_profiles
+        name: Set up code signing settings on Xcode project
         script: |
           xcode-project use-profiles
       - name: Build ipa
@@ -90,3 +95,35 @@ workflows:
         # sends the build to Beta App Review. Never to App Store review.
         submit_to_testflight: false
         submit_to_app_store: false
+
+  # Ad Hoc: installs straight on registered iPhones, without TestFlight or
+  # Beta App Review. Each iPhone's UDID must be in the Ad Hoc provisioning
+  # profile (Apple Developer > Devices, then Profiles > Ad Hoc), and that
+  # profile must be fetched in Codemagic > Code signing identities.
+  # Started by hand only; publishes nothing.
+  ios-adhoc:
+    name: iOS Ad Hoc (registered devices)
+    instance_type: mac_mini_m2
+    max_build_duration: 60
+    working_directory: app
+    environment:
+      <<: *ios_env
+      ios_signing:
+        distribution_type: ad_hoc
+        bundle_identifier: com.houzcetin.wearablecompanion
+    scripts:
+      - *check_vars
+      - *write_config
+      - *pub_get
+      - *pods
+      - *use_profiles
+      - name: Build ipa
+        script: |
+          # BUILD_NUMBER is Codemagic's counter for this workflow.
+          flutter build ipa --release \
+            --build-number="$BUILD_NUMBER" \
+            --export-options-plist=/Users/builder/export_options.plist \
+            --dart-define-from-file="$CM_BUILD_DIR/.env.json"
+    artifacts:
+      - build/ios/ipa/*.ipa
+      - /tmp/xcodebuild_logs/*.log
