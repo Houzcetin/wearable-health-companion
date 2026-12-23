@@ -56,6 +56,7 @@
 |---|---|---|
 | 📊 | **Today** | One screen for sleep, resting heart rate and activity. Each value sits on your own usual range and says how far it is from typical. |
 | 📈 | **Trends** | Week and month charts, nights outside your usual range, and averages against your typical value. |
+| 💓 | **Vitals** | Every value synced from Google Health in one list, each with its history, plus today's heart rate as of the last sync. |
 | 💬 | **AI coach** | Answers questions with your own numbers only. It draws a daily chart or a comparison card under the answer, offers follow-up questions and shows the numbers it used. Wellness wording only, never a diagnosis. |
 | 🏃 | **Workout detection** | Spots walks, runs and bike rides, asks to start and stop them, and shows a live card and a summary. |
 | 🏆 | **Play** *(optional)* | Daily rings, points, streaks, Ozzie the running buddy (yours to name and dress) and a weekly friends league with invites and high-fives. |

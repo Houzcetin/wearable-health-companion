@@ -450,6 +450,10 @@ verify_jwt = false
 # The handler verifies user JWTs, the exact service role key, or the cron secret itself.
 verify_jwt = false
 
+[functions.heart-rate-today]
+# The handler verifies the user JWT itself with auth.getUser.
+verify_jwt = false
+
 [functions.health-webhook]
 verify_jwt = false
 

@@ -13,11 +13,13 @@ import '../../core/widgets/connect_prompt.dart';
 import '../../core/widgets/usual_range_bar.dart';
 import '../../data/daily_metrics.dart';
 import '../../data/fitness_test_repository.dart';
+import '../../data/heart_rate_repository.dart';
 import '../../data/profile_repository.dart';
 import '../../data/providers.dart';
 import '../devices/device_battery_bar.dart';
 import '../fitness_test/domain/fitness_tests.dart';
 import '../fitness_test/fitness_test_screens.dart';
+import '../vitals/widgets/latest_heart_rate_row.dart';
 import '../workouts/ui/workout_today_card.dart';
 import 'domain/cardio_fitness.dart';
 import 'domain/readiness.dart';
@@ -74,6 +76,7 @@ class _TodayScreenState extends ConsumerState<TodayScreen>
     ref.invalidate(connectionProvider);
     ref.invalidate(todayDataProvider);
     ref.invalidate(fitnessTestsProvider);
+    ref.invalidate(heartRateFetchProvider);
     try {
       await ref.read(todayDataProvider.future);
     } catch (_) {
@@ -445,6 +448,7 @@ class _TodayScreenState extends ConsumerState<TodayScreen>
             : 'Resting heart rate · HRV ${_number(current!.hrvMs!)} ms',
         comparison: _comparison(summary.restingHeartRate, 'bpm'),
         metric: summary.restingHeartRate,
+        footer: connected ? const LatestHeartRateRow() : null,
         onTap: () => context.go('/trends?metric=heart',
           extra: DateTime.now().microsecondsSinceEpoch),
       ),
@@ -465,6 +469,12 @@ class _TodayScreenState extends ConsumerState<TodayScreen>
           extra: DateTime.now().microsecondsSinceEpoch),
       ),
       ..._cardioFitness(rows, today),
+      const SizedBox(height: AppSpace.m),
+      OutlinedButton(
+        key: const Key('see-all-vitals'),
+        onPressed: () => context.go('/today/vitals'),
+        child: const Text('See all vitals'),
+      ),
       const SizedBox(height: AppSpace.s),
       if (!connected)
         Row(

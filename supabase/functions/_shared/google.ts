@@ -242,6 +242,38 @@ export class GoogleHealthClient {
     return await this.pages(`users/me/dataTypes/${dataType}/dataPoints?${query}`, "dataPoints");
   }
 
+  /** Average, lowest and highest heart rate per window. Request and response per the v4 discovery. */
+  async heartRateRollUp(
+    start: number,
+    end: number,
+    windowSeconds: number,
+  ): Promise<Record<string, unknown>> {
+    // UNVERIFIED: confirm empty windows are omitted (or come without heartRate) on a real account.
+    return await this.pages(
+      "users/me/dataTypes/heart-rate/dataPoints:rollUp",
+      "rollupDataPoints",
+      {
+        range: {
+          startTime: new Date(start).toISOString(),
+          endTime: new Date(end).toISOString(),
+        },
+        windowSize: `${windowSeconds}s`,
+      },
+    );
+  }
+
+  /** Single heart rate readings between two instants, at most one per second. */
+  async heartRateSamples(start: number, end: number): Promise<Record<string, unknown>> {
+    const field = "heart_rate.sample_time.physical_time";
+    const query = new URLSearchParams({
+      filter: `${field} >= "${new Date(start).toISOString()}" AND ${field} < "${
+        new Date(end).toISOString()
+      }"`,
+      pageSize: "10000",
+    });
+    return await this.pages(`users/me/dataTypes/heart-rate/dataPoints?${query}`, "dataPoints");
+  }
+
   private async pages(
     path: string,
     field: string,

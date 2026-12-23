@@ -94,3 +94,7 @@ Some types depend on the device. The Fitbit Air may not report SpO2 or HRV, so t
 - Webhook subscriber creation worked with a gcloud user token plus `x-goog-user-project`; the response is an already-done operation whose `response.state` is `ACTIVE` once both verification POSTs pass.
 - The public keyset at gstatic parsed as expected: `ENABLED`, `TINK` prefix, `type.googleapis.com/google.crypto.tink.EcdsaPublicKey`, with x and y in protobuf fields 3 and 4. A real signed notification has not been seen yet.
 - Coach: Claude API with two server-side tools, `get_daily_metrics(start_date, end_date)` and `compare_periods(metric, a_start, a_end, b_start, b_end)`. Tool results are stored in `coach_messages.facts_json` and shown in the app under "Numbers used". The app shows plain text, so the prompt forbids Markdown.
+
+## Heart rate during the day (2026-12-23)
+- `heart-rate` is a sample type stored at up to one reading per second. `POST …/heart-rate/dataPoints:rollUp` takes `range {startTime, endTime}` (at most 14 days) and `windowSize` ("600s") and returns `heartRate {beatsPerMinuteAvg, beatsPerMinuteMin, beatsPerMinuteMax}` per window. `list` filters on `heart_rate.sample_time.physical_time`; `beatsPerMinute` is an int64 string. Checked against the v4 discovery document, not yet against a real account.
+- Google does not document how often a Fitbit Air reading arrives. The API only sees what the tracker has synced through the Google Health app, so it cannot give a live value.

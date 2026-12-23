@@ -14,7 +14,10 @@ import '../features/play/track/finish_screen.dart';
 import '../features/play/track/new_challenge_screen.dart';
 import '../features/settings/settings_screen.dart';
 import '../features/today/today_screen.dart';
+import '../features/trends/domain/trends.dart';
 import '../features/trends/trends_screen.dart';
+import '../features/vitals/heart_rate_screen.dart';
+import '../features/vitals/vitals_screen.dart';
 
 final routerProvider = Provider<GoRouter>((ref) {
   final refresh = ValueNotifier(0);
@@ -80,7 +83,26 @@ final routerProvider = Provider<GoRouter>((ref) {
       StatefulShellRoute.indexedStack(
         builder: (context, state, shell) => _Shell(shell: shell),
         branches: [
-          _branch('/today', const TodayScreen()),
+          StatefulShellBranch(routes: [GoRoute(
+            path: '/today',
+            builder: (_, _) => const TodayScreen(),
+            routes: [GoRoute(
+              path: 'vitals',
+              builder: (_, _) => const VitalsScreen(),
+              routes: [
+                GoRoute(path: 'heart-rate', builder: (_, _) => const HeartRateScreen()),
+                GoRoute(
+                  path: ':metric',
+                  // An unknown metric goes back to the list.
+                  redirect: (_, state) =>
+                      TrendMetric.values.asNameMap().containsKey(state.pathParameters['metric'])
+                      ? null : '/today/vitals',
+                  builder: (_, state) => TrendsScreen.single(
+                    TrendMetric.values.byName(state.pathParameters['metric']!)),
+                ),
+              ],
+            )],
+          )]),
           StatefulShellBranch(routes: [GoRoute(
             path: '/trends',
             builder: (_, state) => TrendsScreen(
