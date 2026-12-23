@@ -3,6 +3,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../domain/game.dart';
+import '../domain/ozzie_look.dart';
 import 'ozzie_painter.dart';
 
 /// Whether Play's idle animations loop. Tests turn it off so frames settle.
@@ -15,12 +16,14 @@ class OzzieView extends ConsumerStatefulWidget {
     super.key,
     required this.mood,
     required this.level,
+    this.look = const OzzieLook(),
     this.size = 120,
     this.semanticLabel,
   });
 
   final OzzieMood mood;
   final int level;
+  final OzzieLook look;
   final double size;
   final String? semanticLabel;
 
@@ -66,7 +69,12 @@ class _OzzieViewState extends ConsumerState<OzzieView> with SingleTickerProvider
         width: widget.size,
         height: widget.size * 1.25,
         child: CustomPaint(
-          painter: OzziePainter(mood: widget.mood, seconds: _seconds, level: widget.level),
+          painter: OzziePainter(
+            mood: widget.mood,
+            seconds: _seconds,
+            level: widget.level,
+            look: widget.look,
+          ),
         ),
       ),
     );

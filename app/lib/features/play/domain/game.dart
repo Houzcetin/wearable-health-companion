@@ -1,5 +1,7 @@
 import 'dart:math' as math;
 
+import 'ozzie_look.dart';
+
 /// Ozzie's five moods, as stored in public.characters.mood.
 enum OzzieMood {
   energized,
@@ -59,7 +61,7 @@ int xpForLevel(int level) => 25 * level * (level - 1);
 
 int levelForXp(int xp) => math.max(1, ((1 + math.sqrt(1 + 0.16 * math.max(xp, 0))) / 2).floor());
 
-/// Ozzie's gear grows with the level; his body never changes.
+/// Ozzie's title grows with the level; his look is the user's choice.
 String gearTitle(int level) => level >= 35
     ? 'Legend'
     : level >= 20
@@ -73,6 +75,7 @@ String gearTitle(int level) => level >= 35
 class GameState {
   const GameState({
     this.name = 'Ozzie',
+    this.look = const OzzieLook(),
     this.level = 1,
     this.xp = 0,
     this.mood = OzzieMood.content,
@@ -85,6 +88,7 @@ class GameState {
   });
 
   final String name;
+  final OzzieLook look;
   final int level, xp, streak, bestStreak;
   final OzzieMood mood;
   final String? moodReason;

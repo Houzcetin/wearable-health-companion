@@ -98,7 +98,7 @@ void main() {
     expect([ring.sleepClosed, ring.move, ring.windDown, ring.closedCount], [true, 0.5, null, 1]);
     expect([ring.stepGoal, ring.bedtimeTarget, ring.points], [9000, '00:15', 45]);
 
-    final demo = await const DemoGameRepository().fetchGame('demo', today);
+    final demo = await DemoGameRepository().fetchGame('demo', today);
     expect(demo.todayRings!.points, 51);
     expect(demo.days.length, 7);
     expect(demo.weekPoints, greaterThan(500));

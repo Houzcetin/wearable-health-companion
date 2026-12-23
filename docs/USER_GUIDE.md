@@ -90,3 +90,7 @@ All under **Settings**:
 - **Delete health data** disconnects Google Health and removes the health data stored for you; your account stays.
 - **Delete account** permanently removes your account and all data and revokes access.
 - **Sign out** is on the account card at the top.
+
+## 8. Customize Ozzie
+
+In **Play**, tap **Customize** under Ozzie to change his name (up to 20 characters), skin, hair, facial hair, eyewear, headwear, shirt and shoes. The preview updates as you choose. The dice picks a random look and the arrow goes back to the original. Tap **Save** to keep it; the look is stored with your account. When Ozzie is sleepy he wears pyjamas and a nightcap instead of his kit.
