@@ -18,8 +18,8 @@ import 'demo_repositories.dart';
 ///
 /// [clock], when given, drives the demo workouts. Tests pass a fixed time:
 /// just after midnight the demo walk has not ended yet, so there is nothing
-/// to confirm. Without it, the workout clock keeps its own default.
-List<Override> demoOverrides({DateTime Function()? clock}) {
+/// to confirm. Without it, the workout clock keeps its own default. [game] replaces the sample Play data in tests.
+List<Override> demoOverrides({DateTime Function()? clock, GameRepository? game}) {
   final now = clock ?? DateTime.now;
   final auth = DemoAuthRepository();
   final history = DemoMotionHistory(now);
@@ -33,7 +33,7 @@ List<Override> demoOverrides({DateTime Function()? clock}) {
     coachRepositoryProvider.overrideWithValue(DemoCoachRepository()),
     deviceRepositoryProvider.overrideWithValue(DemoDeviceRepository()),
     fitnessTestRepositoryProvider.overrideWithValue(InMemoryFitnessTestRepository()),
-    gameRepositoryProvider.overrideWithValue(const DemoGameRepository()),
+    gameRepositoryProvider.overrideWithValue(game ?? DemoGameRepository()),
     friendsRepositoryProvider.overrideWithValue(DemoFriendsRepository()),
     challengesRepositoryProvider.overrideWithValue(DemoChallengesRepository()),
     motionHistorySourceProvider.overrideWithValue(history),

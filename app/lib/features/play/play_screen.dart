@@ -173,11 +173,24 @@ class _OzzieCard extends StatelessWidget {
     return AppCard(
       child: Row(
         children: [
-          OzzieView(
-            mood: state.mood,
-            level: state.level,
-            size: 96,
-            semanticLabel: '${state.name}, your running buddy, ${state.mood.name}',
+          Column(
+            children: [
+              OzzieView(
+                mood: state.mood,
+                level: state.level,
+                look: state.look,
+                size: 96,
+                semanticLabel: '${state.name}, your running buddy, ${state.mood.name}',
+              ),
+              SizedBox(
+                width: 96,
+                child: TextButton(
+                  style: TextButton.styleFrom(padding: EdgeInsets.zero),
+                  onPressed: () => context.go('/play/ozzie'),
+                  child: const FittedBox(fit: BoxFit.scaleDown, child: Text('Customize')),
+                ),
+              ),
+            ],
           ),
           const SizedBox(width: AppSpace.l),
           Expanded(

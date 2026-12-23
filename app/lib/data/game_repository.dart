@@ -2,14 +2,22 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../features/play/domain/game.dart';
+import '../features/play/domain/ozzie_look.dart';
 import 'daily_metrics.dart';
 import 'providers.dart';
 
-/// Reads the Play game layer. The sync worker writes it; the app only reads.
+/// Reads the Play game layer. The sync worker scores it; the app only changes
+/// Ozzie's name and look.
 abstract class GameRepository {
   /// Ozzie, the main streak and the last seven days of rings up to [today].
   Future<GameState> fetchGame(String userId, DateTime today);
+
+  /// Saves the signed-in user's Ozzie. The name is 1 to [maxOzzieName] characters.
+  Future<void> setCharacter(String name, OzzieLook look);
 }
+
+/// The longest name the database accepts.
+const maxOzzieName = 20;
 
 String _isoDate(DateTime date) =>
     '${date.year.toString().padLeft(4, '0')}-${date.month.toString().padLeft(2, '0')}-'
@@ -25,7 +33,7 @@ class SupabaseGameRepository implements GameRepository {
     final results = await Future.wait([
       _client
           .from('characters')
-          .select('name,level,xp,mood,mood_reason')
+          .select('name,avatar_key,level,xp,mood,mood_reason')
           .eq('user_id', userId)
           .maybeSingle(),
       _client
@@ -52,6 +60,7 @@ class SupabaseGameRepository implements GameRepository {
     return GameState(
       today: day,
       name: name == null || name.isEmpty ? 'Ozzie' : name,
+      look: OzzieLook.parse(character?['avatar_key']),
       level: (character?['level'] as num?)?.round() ?? 1,
       xp: (character?['xp'] as num?)?.round() ?? 0,
       mood: OzzieMood.parse(character?['mood']),
@@ -64,6 +73,12 @@ class SupabaseGameRepository implements GameRepository {
       ],
     );
   }
+
+  @override
+  Future<void> setCharacter(String name, OzzieLook look) => _client.rpc(
+    'set_character',
+    params: {'new_name': name, 'new_avatar_key': look.key},
+  );
 }
 
 class NoGameRepository implements GameRepository {
@@ -71,11 +86,23 @@ class NoGameRepository implements GameRepository {
   @override
   Future<GameState> fetchGame(String userId, DateTime today) async =>
       GameState(today: civilDate(today));
+  @override
+  Future<void> setCharacter(String name, OzzieLook look) => throw UnsupportedError('No backend');
 }
 
 /// Demo mode: a week of rings with today half done, and a 12-day streak.
+/// Ozzie's name and look change in memory only.
 class DemoGameRepository implements GameRepository {
-  const DemoGameRepository();
+  DemoGameRepository();
+
+  String _name = 'Ozzie';
+  OzzieLook _look = const OzzieLook();
+
+  @override
+  Future<void> setCharacter(String name, OzzieLook look) async {
+    _name = name;
+    _look = look;
+  }
 
   @override
   Future<GameState> fetchGame(String userId, DateTime today) async {
@@ -107,6 +134,8 @@ class DemoGameRepository implements GameRepository {
 
     return GameState(
       today: day,
+      name: _name,
+      look: _look,
       level: 7,
       xp: 1240,
       mood: OzzieMood.proud,

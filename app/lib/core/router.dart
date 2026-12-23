@@ -7,6 +7,7 @@ import '../features/auth/auth_screens.dart';
 import '../features/coach/coach_screen.dart';
 import '../features/play/invite_screen.dart';
 import '../features/play/league_screen.dart';
+import '../features/play/ozzie/ozzie_editor_screen.dart';
 import '../features/play/play_screen.dart';
 import '../features/play/track/challenge_screen.dart';
 import '../features/play/track/finish_screen.dart';
@@ -91,6 +92,7 @@ final routerProvider = Provider<GoRouter>((ref) {
             path: '/play',
             builder: (_, _) => const PlayScreen(),
             routes: [
+              GoRoute(path: 'ozzie', builder: (_, _) => const OzzieEditorScreen()),
               GoRoute(path: 'league', builder: (_, _) => const LeagueScreen()),
               GoRoute(path: 'invite', builder: (_, _) => const InviteScreen()),
               GoRoute(path: 'challenge/new', builder: (_, _) => const NewChallengeScreen()),
