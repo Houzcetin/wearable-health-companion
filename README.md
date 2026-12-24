@@ -147,7 +147,7 @@ It uses no secrets. Every push to `main` also deploys the web demo to GitHub Pag
 
 **Open**
 - [ ] On an iPhone: background notifications, the background refresh task, motion-history suggestions and the `RunnerTests` suite ([checklist](docs/IPHONE_TEST_CHECKLIST.md)).
-- [ ] Compare the other values (HRV, SpO2, active zone minutes, calories) with the Google Health app. They arrive from the Fitbit Air but have not been compared. VO2 max has not arrived yet.
+- [ ] Compare the other values (HRV, SpO2, active zone minutes, calories) with the Google Health app. They arrive from the Fitbit Air but have not been compared. Fitbit gives no VO2 max for this account, so the app shows its own estimate.
 - [ ] The Stage 7 five-user beta ([protocol](docs/USER_TEST_PROTOCOL.md)).
 - [ ] Open security items from the QA review: secure storage on the device, export scope and the default display name (see "Known risks and planned fixes" in the technical report).
 - [ ] Real figures in the cost report.

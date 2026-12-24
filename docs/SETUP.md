@@ -192,7 +192,7 @@ First run 2026-11-12 23:15 UTC: succeeded, `sync-worker` returned 200.
 **Real Fitbit Air check (2026-12-24, one account):**
 - **Compared with the Google Health app and matching:** sleep, resting heart rate and steps, for the last seven days, by hand. In all seven nights the stages add up to the time asleep, and time asleep plus time awake equals the time between bedtime and waking.
 - **Arriving but not compared:** sleep efficiency, HRV, SpO2, active zone minutes, active minutes, calories and exercise count.
-- **Not arriving:** VO2 max (no value on any synced day). The cause is unknown: Fitbit may not have a value for this account, or the mapping may be wrong.
+- **Not arriving:** VO2 max. Fitbit does not calculate it for this account, so Today shows the app's own estimate. The mapping of a real Fitbit value is therefore still untested.
 - **Scheduled sync** fetches real data: all 96 cron runs of the previous 24 hours succeeded.
 - **Paired device:** the Fitbit Air is listed with its battery level and last sync time.
 - **Expired connection:** another account's sync failed with `invalid_grant` on 2026-12-17 and worked again after reconnecting. This fits the 7-day limit in "Testing" status, so reconnect shortly before a demo or test session.

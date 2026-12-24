@@ -136,7 +136,7 @@ Priority order. Each item lists what, why, where, and when it is done.
 
 **(i) Stage 7 beta and consent text.** *What:* fill in the placeholders in `USER_TEST_PROTOCOL.md` (controller, university, retention period), have the consent text reviewed (KVKK), run the five sessions, and fill in the results tables. Also fill in the cost figures in `COST_REPORT.md`. *Done when:* the results table is complete and the top three problems have fixes.
 
-**(j) Real Fitbit Air data (narrowed).** *What:* a real Fitbit Air is connected, and sleep, resting heart rate and steps matched the official app over seven days (2026-12-24). Still to do: compare HRV, SpO2, active zone minutes, active minutes, calories and exercise count; find out why VO2 max has not arrived; check a live webhook notification. *Why:* those mappings are still based on the reference only. *Where:* SETUP.md, "Real Fitbit Air check". *Done when:* each value is compared and the matching `UNVERIFIED` markers in code are removed or corrected.
+**(j) Real Fitbit Air data (narrowed).** *What:* a real Fitbit Air is connected, and sleep, resting heart rate and steps matched the official app over seven days (2026-12-24). Still to do: compare HRV, SpO2, active zone minutes, active minutes, calories and exercise count; test the VO2 max mapping on an account that has a Fitbit value (this one has none, so the app shows its own estimate); check a live webhook notification. *Why:* those mappings are still based on the reference only. *Where:* SETUP.md, "Real Fitbit Air check". *Done when:* each value is compared and the matching `UNVERIFIED` markers in code are removed or corrected.
 
 ## 5. Decisions already made
 

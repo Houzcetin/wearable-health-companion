@@ -275,7 +275,7 @@ Optional, outside the required MVP (see PLAN.md). Phase 1 (rings, points, streak
 
 ## 8. Risks
 - Testing-mode refresh tokens expire after about 7 days (section 1). Publish the consent screen or have testers reconnect weekly.
-- Fitbit Air may not report every data type. On the one real account checked (2026-12-24), SpO2 and HRV arrive but VO2 max has not. The UI hides cards with no data.
+- Fitbit Air may not report every data type. On the one real account checked (2026-12-24), SpO2 and HRV arrive, but Fitbit gives no VO2 max, so the app shows its own estimate. The UI hides cards with no data.
 - Webhook timing is unpredictable for a live demo. Mitigation: **Sync now** plus a pre-connected demo account.
 - Timezones: dailyRollUp uses civil dates. We store the user's timezone and key everything by local date. Timezone validation is in the report's known risks.
 - iPhone background and CoreMotion behaviour has not been verified on a device; see [IPHONE_TEST_CHECKLIST.md](IPHONE_TEST_CHECKLIST.md).
