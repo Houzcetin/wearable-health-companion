@@ -63,6 +63,8 @@ export async function handler(req: Request, deps: Dependencies = {}): Promise<Re
       highFivesReceived,
       challenges,
       fitnessTests,
+      habits,
+      habitChecks,
     ] = await Promise
       .all([
         db.auth.admin.getUserById(userId),
@@ -92,6 +94,8 @@ export async function handler(req: Request, deps: Dependencies = {}): Promise<Re
           "*, challenge:challenges(*)",
         ),
         rows("fitness_tests", "tested_on", "id"),
+        rows("habits", "created_at", "id"),
+        rows("habit_checks", "date", "habit_id"),
       ]);
     check(user.error);
     check(profile.error);
@@ -126,6 +130,8 @@ export async function handler(req: Request, deps: Dependencies = {}): Promise<Re
       high_fives_received: highFivesReceived,
       challenges,
       fitness_tests: fitnessTests,
+      habits,
+      habit_checks: habitChecks,
     });
   } catch (error) {
     return errorResponse(error);
