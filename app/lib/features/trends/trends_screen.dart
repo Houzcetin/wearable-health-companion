@@ -9,6 +9,8 @@ import '../../core/widgets/big_value.dart';
 import '../../core/widgets/connect_prompt.dart';
 import '../../data/providers.dart';
 import '../../data/daily_metrics.dart';
+import '../play/domain/ozzie_advice.dart';
+import '../play/ozzie/ozzie_tip.dart';
 import 'domain/trends.dart';
 import 'widgets/sleep_details.dart';
 import 'widgets/trends_chart.dart';
@@ -160,6 +162,7 @@ class _TrendsScreenState extends ConsumerState<TrendsScreen> {
         const DemoDataChip(),
         const SizedBox(height: AppSpace.s),
       ],
+      if (widget.only == null) OzzieTip(advice: (_, _) => trendsAdvice(data)),
       AppCard(
         padding: const EdgeInsets.fromLTRB(AppSpace.l, AppSpace.l, AppSpace.l, AppSpace.l),
         child: Column(

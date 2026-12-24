@@ -60,7 +60,7 @@ void main() {
 
     await tester.tap(find.text('Save'));
     await tester.pumpAndSettle();
-    expect(find.text('Bolt is proud'), findsOneWidget);
+    expect(find.text('Bolt is sleepy'), findsOneWidget);
     expect(shownLook(tester), wanted);
     final saved = await repository.fetchGame('demo', DateTime(2026, 12, 3));
     expect((saved.name, saved.look), ('Bolt', wanted));
@@ -105,7 +105,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Discard'));
     await tester.pumpAndSettle();
-    expect(find.text('Ozzie is proud'), findsOneWidget);
+    expect(find.text('Ozzie is sleepy'), findsOneWidget);
     expect(shownLook(tester), const OzzieLook());
   });
 
@@ -114,7 +114,7 @@ void main() {
     await tester.tap(find.byType(BackButton));
     await tester.pumpAndSettle();
     expect(find.text('Discard changes?'), findsNothing);
-    expect(find.text('Ozzie is proud'), findsOneWidget);
+    expect(find.text('Ozzie is sleepy'), findsOneWidget);
   });
 
   testWidgets('the original look is one tap away', (tester) async {

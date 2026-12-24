@@ -53,6 +53,9 @@ class RingDay {
   bool get sleepClosed => _closed(sleep);
   bool get moveClosed => _closed(move);
   bool get windDownClosed => _closed(windDown);
+
+  /// Steps until Move closes, to the nearest hundred.
+  int get stepsLeft => ((1 - (move ?? 0)) * stepGoal / 100).round() * 100;
   int get closedCount => [sleepClosed, moveClosed, windDownClosed].where((c) => c).length;
 }
 
@@ -80,6 +83,7 @@ class GameState {
     this.xp = 0,
     this.mood = OzzieMood.content,
     this.moodReason,
+    this.takeItEasy = false,
     this.streak = 0,
     this.bestStreak = 0,
     this.freezeAvailable = true,
@@ -92,11 +96,29 @@ class GameState {
   final int level, xp, streak, bestStreak;
   final OzzieMood mood;
   final String? moodReason;
+
+  /// Today's body signals say not to push, whatever the mood.
+  final bool takeItEasy;
   final bool freezeAvailable;
 
   /// Up to the last seven days of rings, oldest first. Days without rows are absent.
   final List<RingDay> days;
   final DateTime today;
+
+  GameState copyWith({OzzieMood? mood, String? moodReason, bool? takeItEasy}) => GameState(
+    name: name,
+    look: look,
+    level: level,
+    xp: xp,
+    mood: mood ?? this.mood,
+    moodReason: moodReason ?? this.moodReason,
+    takeItEasy: takeItEasy ?? this.takeItEasy,
+    streak: streak,
+    bestStreak: bestStreak,
+    freezeAvailable: freezeAvailable,
+    days: days,
+    today: today,
+  );
 
   RingDay? get todayRings {
     for (final day in days) {
@@ -124,18 +146,12 @@ class GameState {
     OzzieMood.proud => '$name is proud',
   };
 
-  /// What Ozzie says: short, warm, never guilt.
-  String get line => switch (mood) {
-    OzzieMood.energized => 'Fresh legs today. Race you!',
-    OzzieMood.content => 'Easy pace today. That counts too.',
-    OzzieMood.sleepy => 'Recovery is training too. Early night?',
-    OzzieMood.sluggish => 'Legs feel heavy. Ten-minute walk with me?',
-    OzzieMood.proud => 'Three rings yesterday. Podium finish!',
-  };
-
   /// Why Ozzie feels this way, in plain words.
   String get reason => switch (moodReason) {
     'short_sleep' => 'Last night was shorter than your sleep goal.',
+    'less_sleep' => 'You slept less than usual.',
+    'strain' => 'Your body shows more strain than usual today.',
+    'steady' => 'Resting heart rate or HRV is outside your usual range today.',
     'all_rings' => 'You closed all three rings yesterday.',
     'rested_and_active' => 'You slept well and closed Move yesterday.',
     'quiet_days' => 'The last two days were quieter than usual.',

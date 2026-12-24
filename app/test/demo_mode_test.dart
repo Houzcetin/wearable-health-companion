@@ -5,6 +5,7 @@ import 'package:wearable_companion/core/demo/demo_data.dart';
 import 'package:wearable_companion/core/demo/demo_mode.dart';
 import 'package:wearable_companion/core/demo/demo_overrides.dart';
 import 'package:wearable_companion/core/demo/demo_repositories.dart';
+import 'package:wearable_companion/features/play/ozzie/ozzie_view.dart';
 import 'package:wearable_companion/features/today/domain/usual.dart';
 import 'package:wearable_companion/features/workouts/workout_provider.dart';
 import 'dart:io';
@@ -27,7 +28,10 @@ void main() {
     addTearDown(tester.view.resetDevicePixelRatio);
     await tester.pumpWidget(
       ProviderScope(
-        overrides: demoOverrides(clock: _midday),
+        overrides: [
+          ...demoOverrides(clock: _midday),
+          ambientMotionProvider.overrideWithValue(false),
+        ],
         child: const HealthCompanionApp(),
       ),
     );
