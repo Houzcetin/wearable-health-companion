@@ -42,7 +42,14 @@ class _HabitDetailScreenState extends ConsumerState<HabitDetailScreen> {
     final board = async.value;
     final track = board?.byId(widget.habitId);
     return Scaffold(
-      appBar: AppBar(title: Text(track?.spec.name ?? 'Habit')),
+      appBar: AppBar(
+        // Long names ("Wake at a steady time") shrink to fit instead of cutting off.
+        title: FittedBox(
+          fit: BoxFit.scaleDown,
+          alignment: AlignmentDirectional.centerStart,
+          child: Text(track?.spec.name ?? 'Habit', maxLines: 1),
+        ),
+      ),
       body: switch (async) {
         AsyncError() when board == null => Center(
           child: TextButton(
