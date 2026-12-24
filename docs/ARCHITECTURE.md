@@ -275,7 +275,7 @@ Optional, outside the required MVP (see PLAN.md). Phase 1 (rings, points, streak
 
 ## 8. Risks
 - Testing-mode refresh tokens expire after about 7 days (section 1). Publish the consent screen or have testers reconnect weekly.
-- Fitbit Air may not report every data type (SpO2 and HRV are device-dependent). The UI hides cards with no data.
+- Fitbit Air may not report every data type. On the one real account checked (2026-12-24), SpO2 and HRV arrive but VO2 max has not. The UI hides cards with no data.
 - Webhook timing is unpredictable for a live demo. Mitigation: **Sync now** plus a pre-connected demo account.
 - Timezones: dailyRollUp uses civil dates. We store the user's timezone and key everything by local date. Timezone validation is in the report's known risks.
 - iPhone background and CoreMotion behaviour has not been verified on a device; see [IPHONE_TEST_CHECKLIST.md](IPHONE_TEST_CHECKLIST.md).
@@ -285,6 +285,6 @@ Optional, outside the required MVP (see PLAN.md). Phase 1 (rings, points, streak
 - Deno tests for the Edge Functions and shared code (signature verification, queue idempotency, mapping, coach tools and handler): `npx -y deno test --config supabase/functions/deno.json supabase/functions`.
 - Flutter tests: `cd app && flutter test` (widget, domain, repository and golden tests). Screenshot generation: `SCREENSHOTS=1 flutter test --tags screenshots test/screenshots`.
 - Coach evaluation: 26 questions over 8 fixture users, three repeats each ([COACH_EVAL.md](COACH_EVAL.md)).
-- Connect a real Fitbit Air account and compare the last 7 days of `daily_metrics` with the Google Health app by hand.
+- Real Fitbit Air account: the last 7 days of `daily_metrics` were compared with the Google Health app by hand on 2026-12-24. Sleep, resting heart rate and steps matched; the other values are still to be compared ([SETUP.md](SETUP.md), "Real Fitbit Air check").
 
 Sources: developers.google.com/health/webhooks, /health/migration/api-specifications, /health/app-verification, /health/release-notes

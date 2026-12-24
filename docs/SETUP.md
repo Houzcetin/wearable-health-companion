@@ -138,7 +138,7 @@ supabase config push --project-ref ftgozpdlwcoiwynqcslh
 - **Account not linked to Google Health (verified 2026-11-12):** for a Google account that has never set up the Fitbit or Google Health app, `users/me/identity` returns `400 FAILED_PRECONDITION` "The account is not linked to Google Health." The callback reports this as `not_linked` and the app asks the user to set up the app first. A real connection needs a tester whose account has a Google Health profile.
 - **Callback logs:** `health-oauth-callback` logs the failure reason and, for Health API errors, Google's status and message (never tokens). Read them with `supabase logs --remote=ftgozpdlwcoiwynqcslh --search "health-oauth" --since 1h`.
 - **iOS configuration (done 2026-11-19):** the reversed-client URL scheme and native client ID now use local xcconfig build settings (see above). Xcode build and iPhone sign-in verified on 2026-11-19.
-- **Google Health wire shapes:** 13 `UNVERIFIED` markers in code (the wire-shape assumptions and the webhook keyset layout) in `supabase/functions/_shared/google.ts` and `mapping.ts`. Fixtures are synthetic. Check them against a real account first.
+- **Google Health wire shapes:** 18 `UNVERIFIED` markers in code (the wire-shape assumptions and the webhook keyset layout), mostly in `supabase/functions/_shared/google.ts` and `mapping.ts`. Fixtures are synthetic. Sleep, resting heart rate and steps are confirmed on a real account (see "Real Fitbit Air check" below); compare the other values before relying on them.
 - **First sync takes several runs:** the 35-day backfill is 324 jobs; one `sync-worker` call handles at most 200 jobs or about 40 seconds.
 - **Scheduled sync:** solved in Stage 5. pg_cron calls `sync-worker` with an `x-cron-secret` header instead of a key in `Authorization` (see below).
 
@@ -189,7 +189,15 @@ First run 2026-11-12 23:15 UTC: succeeded, `sync-worker` returned 200.
 
 **Live checks (2026-11-13):** no session → 401 on `coach`, `export-data`, `delete-account`; webhook 401 without secret, 200 for verification with it, 401 for a bad signature. Export and both delete scopes were tested on throwaway email users (created and deleted again), never on a team account.
 
-**To verify with a real device:** real notification bodies and signatures; scheduled sync fetching real data; Google token revoke on a real connection.
+**Real Fitbit Air check (2026-12-24, one account):**
+- **Compared with the Google Health app and matching:** sleep, resting heart rate and steps, for the last seven days, by hand. In all seven nights the stages add up to the time asleep, and time asleep plus time awake equals the time between bedtime and waking.
+- **Arriving but not compared:** sleep efficiency, HRV, SpO2, active zone minutes, active minutes, calories and exercise count.
+- **Not arriving:** VO2 max (no value on any synced day). The cause is unknown: Fitbit may not have a value for this account, or the mapping may be wrong.
+- **Scheduled sync** fetches real data: all 96 cron runs of the previous 24 hours succeeded.
+- **Paired device:** the Fitbit Air is listed with its battery level and last sync time.
+- **Expired connection:** another account's sync failed with `invalid_grant` on 2026-12-17 and worked again after reconnecting. This fits the 7-day limit in "Testing" status, so reconnect shortly before a demo or test session.
+
+**Still to verify with a real device:** real notification bodies and signatures; Google token revoke on a real connection.
 
 ## Teammate access
 Your teammate needs their own `.env`. Share it privately (not through the repo or chat). They also need to be invited to the Google Cloud project (IAM) and the Supabase organization (Team).

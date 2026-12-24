@@ -61,7 +61,9 @@ Three triggers feed one queue: the user's **Sync now**, a **15-minute pg_cron jo
 - **Backfill.** Connecting queues today plus the previous 35 local dates. Rollup limits (14 days for calories, 90 for steps) force several requests.
 - **Civil dates.** Google rolls up by civil date, so everything is keyed by the user's local date and timezone.
 
-Open points: 13 `UNVERIFIED` markers remain in code (grep count on `main`) until checked against a real account (SETUP.md, "Open items").
+**Check on a real device (2026-12-24).** One real Fitbit Air account syncs on the schedule. For the last seven days, sleep, resting heart rate and steps were compared by hand with the Google Health app and matched. HRV, SpO2, active zone minutes, active minutes, calories and exercise count arrive but were not compared, and VO2 max has not arrived.
+
+Open points: 18 `UNVERIFIED` markers remain in code (grep count) until every value has been compared (SETUP.md, "Real Fitbit Air check").
 
 ## 6. Coach design and evaluation
 
@@ -141,7 +143,7 @@ The QA review found the following. Items marked Done were fixed in the pull requ
 - **iPhone: build and sign-in only.** The app builds and signs in on an iPhone 17 Pro (iOS 26.5), verified on 2026-11-19. The Swift code, CoreMotion history, background refresh and notifications have been tested only through unit tests and golden fixtures, not on a device. The remaining checks are in [IPHONE_TEST_CHECKLIST.md](IPHONE_TEST_CHECKLIST.md).
 - **Android has no background workout detection.** It gets live detection and notifications while the app runs. True background detection needs a native activity-recognition delivery path and a foreground service.
 - **No bike distance or pace.** Bike rides record duration and an estimated calorie figure only.
-- **Real-data accuracy untested.** Fixtures are synthetic; whether Fitbit Air reports every metric, and whether our values match the official app, is a Stage 3 and Stage 7 question.
+- **Real-data accuracy checked only in part.** Sleep, resting heart rate and steps matched the official app over seven days, on one account (section 5). The other metrics have not been compared, VO2 max has not arrived from the Fitbit Air, and the automated tests still use synthetic fixtures. More accounts follow in Stage 7.
 - **Google consent screen in Testing.** Refresh tokens expire after about seven days and the app is capped at 100 users until verified (out of scope).
 - **Coach limits.** English only, evaluated on fixtures, occasionally slightly over the word limit.
 - **Queue limits.** The pending workout queue holds 200 rows and 30 days; older rows are dropped silently.

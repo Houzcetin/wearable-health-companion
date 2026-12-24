@@ -17,7 +17,7 @@ Sources: https://developers.google.com/health (webhooks, migration/api-specifica
 ## Data types → `daily_metrics` columns
 | Google `dataType` | Read via | Our column(s) |
 |---|---|---|
-| `sleep` | list (session) | sleep_minutes, sleep_efficiency, deep/rem/light/awake_min, bedtime, wake_time, sleep_stages (the `sleep.stages` timeline; UNVERIFIED that `list` returns it, Google's guide reads history with `reconcile`) |
+| `sleep` | list (session) | sleep_minutes, sleep_efficiency, deep/rem/light/awake_min, bedtime, wake_time, sleep_stages (the `sleep.stages` timeline; `list` returns it on a real Fitbit Air, seen 2026-12-24) |
 | `steps` | dailyRollUp | steps |
 | `active-zone-minutes` | dailyRollUp | active_zone_min |
 | `activity-level` | **list** (no rollup) | active_min (moderately + very active) |
@@ -26,14 +26,14 @@ Sources: https://developers.google.com/health (webhooks, migration/api-specifica
 | `daily-heart-rate-variability` | **list** (no rollup) | hrv_ms |
 | `daily-oxygen-saturation` | **list** (no rollup) | spo2_avg |
 | `exercise` | list (session) | exercise_count (used for the run bonus) |
-| `daily-vo2-max` | **list** (no rollup) | vo2_max, cardio_fitness_level (Fitbit's cardio fitness score, ml/kg/min; UNVERIFIED on a Fitbit Air) |
+| `daily-vo2-max` | **list** (no rollup) | vo2_max, cardio_fitness_level (Fitbit's cardio fitness score, ml/kg/min; no value received from a real Fitbit Air as of 2026-12-24, mapping UNVERIFIED) |
 
 Methods per type follow developers.google.com/health/data-types (checked 2026-11-11). Resting HR, HRV, SpO2 and activity level support only `list` and `reconcile`, not rollups.
 
 To read one day's summary for rollup types: `POST /v4/users/me/dataTypes/<type>/dataPoints:dailyRollUp` with `windowSizeDays: 1`.
 Rollup range limits: at most 14 days for `heart-rate` and `total-calories`, 90 days for `steps` and `active-zone-minutes`. The 90-day backfill for calories therefore needs several requests.
 Data reaches the API only after the device syncs through the Google Health app.
-⚠️ Confirm the exact request and response shapes in week 1 against a real account, and save fixtures to `supabase/functions/_shared/fixtures/`.
+Sleep, resting heart rate and steps are confirmed on a real account ([SETUP.md](SETUP.md), "Real Fitbit Air check"). ⚠️ Compare the other types too, and save scrubbed fixtures to `supabase/functions/_shared/fixtures/`.
 
 Some types depend on the device. The Fitbit Air may not report SpO2 or HRV, so the UI hides cards that have no data.
 
