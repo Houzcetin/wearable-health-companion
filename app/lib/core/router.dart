@@ -62,6 +62,11 @@ final routerProvider = Provider<GoRouter>((ref) {
       if (connection.asData?.value?.isActive == true) {
         hasEnteredShell = true;
       }
+      // Status not known yet, as on every cold start: wait on Today, which shows
+      // its own progress, instead of flashing the connect screen.
+      if (connection.isLoading && !connection.hasValue && !connection.hasError) {
+        return ['/welcome', '/sign-in', '/consent'].contains(path) ? '/today' : null;
+      }
       if (connection.isLoading ||
           connection.hasError ||
           connection.value?.isActive != true) {
@@ -74,8 +79,13 @@ final routerProvider = Provider<GoRouter>((ref) {
         }
         return null;
       }
-      // A connected user may still open /connect, from Settings' Manage connection,
-      // to reconnect and grant access that is missing (such as device info).
+      // A connected user may still open the connect screen from Settings' Manage
+      // connection, to reconnect and grant access that is missing (such as device
+      // info). Without that marker the router sent them there itself, before the
+      // status was known, so they go on to Today.
+      if (path == '/connect') {
+        return state.uri.queryParameters.containsKey('manage') ? null : '/today';
+      }
       return ['/welcome', '/sign-in', '/consent'].contains(path) ? '/today' : null;
     },
     routes: [

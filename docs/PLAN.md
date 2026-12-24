@@ -104,10 +104,10 @@ Sources: developers.google.com/health (overview, data-types, webhooks, app-verif
 
 ## To verify (still open)
 These need a real device or account, in Stages 1–3.
-- **Fitbit Air access:** do we have a device, and can 5 testers use one or a shared account?
+- **Fitbit Air access:** we have one device, connected and syncing. Still open: can 5 testers use one or a shared account?
 - **Student project access:** the docs state no region or account restriction, but the Cloud setup page was not read. Confirm by enabling the API in our own GCP project.
-- **Per-device coverage:** the docs name Fitbit Air only for sleep and SpO2. Confirm with real data that resting heart rate, HRV, steps and active zone minutes arrive.
-- **Number parity:** whether the API's daily values match the official app's morning screen.
+- **Per-device coverage (answered 2026-12-24):** sleep with stages, SpO2, resting heart rate, HRV, steps, active zone minutes and calories all arrive from a real Fitbit Air. VO2 max does not: Fitbit does not calculate it for this account, so the app estimates it.
+- **Number parity (partly answered 2026-12-24):** sleep, resting heart rate and steps matched the official app over seven days on one account. The other values are not compared yet.
 - **Unverified-app warning:** what testers see on the consent screen.
 - **Public team repo:** `algordeev/health-app` is public, so a second team on Project 15 could copy from it. Consider making it private.
 

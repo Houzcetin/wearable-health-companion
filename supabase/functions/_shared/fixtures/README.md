@@ -45,5 +45,7 @@ Every real-account assumption is marked `// UNVERIFIED:` in the adapter code:
 11. `mapping.ts`: AZM zone sums are earned minutes, already weighted by Google; add the three
     supplied sums without applying another cardio/peak multiplier.
 
-No real-account validation has been completed. Replace or supplement these fixtures with scrubbed
-device captures when an account and device are available.
+On 2026-12-24, sleep, resting heart rate and steps from one real Fitbit Air account matched the
+official app over seven days (`docs/SETUP.md`, "Real Fitbit Air check"). The assumptions behind the
+other values are not validated. No real responses have been captured: supplement these fixtures with
+scrubbed device captures.

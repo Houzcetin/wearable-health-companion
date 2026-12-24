@@ -143,10 +143,11 @@ It uses no secrets. Every push to `main` also deploys the web demo to GitHub Pag
 - [x] Stage 9 documents: [user guide](docs/USER_GUIDE.md), [technical report](docs/TECHNICAL_REPORT.md), [architecture](docs/ARCHITECTURE.md) and a [cost report](docs/COST_REPORT.md) skeleton.
 - [x] Builds and signs in on an iPhone 17 Pro with iOS 26.5 (verified 2026-11-19).
 - [x] Web demo and web app on GitHub Pages.
+- [x] A real Fitbit Air account connected and syncing. Sleep, resting heart rate and steps matched the Google Health app over seven days (one account, checked by hand on 2026-12-24).
 
 **Open**
 - [ ] On an iPhone: background notifications, the background refresh task, motion-history suggestions and the `RunnerTests` suite ([checklist](docs/IPHONE_TEST_CHECKLIST.md)).
-- [ ] Test with a real Fitbit Air account. The Google Health data shapes are not verified yet.
+- [ ] Compare the other values (HRV, SpO2, active zone minutes, calories) with the Google Health app. They arrive from the Fitbit Air but have not been compared. Fitbit gives no VO2 max for this account, so the app shows its own estimate.
 - [ ] The Stage 7 five-user beta ([protocol](docs/USER_TEST_PROTOCOL.md)).
 - [ ] Open security items from the QA review: secure storage on the device, export scope and the default display name (see "Known risks and planned fixes" in the technical report).
 - [ ] Real figures in the cost report.

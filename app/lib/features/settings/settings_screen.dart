@@ -239,7 +239,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                                       const SizedBox(height: AppSpace.l),
                                       if (active)
                                         OutlinedButton(
-                                          onPressed: _busy ? null : () => context.go('/connect'),
+                                          onPressed: _busy ? null : () => context.go('/connect?manage=1'),
                                           child: const Text('Manage connection'),
                                         )
                                       else
