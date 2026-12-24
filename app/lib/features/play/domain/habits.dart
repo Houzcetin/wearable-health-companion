@@ -47,8 +47,8 @@ const maxHabits = 5;
 /// feeling automatic in Lally et al. (2010).
 const chainRound = 66;
 
-/// How far back a chain is worked out.
-const habitHistoryDays = 180;
+/// How many recent days the usual wake time is taken from.
+const usualWakeDays = 180;
 
 class HabitSpec {
   const HabitSpec({
@@ -254,7 +254,7 @@ class HabitDay {
   final String? detail;
 }
 
-/// A habit with every day from its start (or [habitHistoryDays] back) to today.
+/// A habit with every day from its start to today.
 class HabitTrack {
   const HabitTrack({
     required this.habit,
@@ -272,8 +272,8 @@ class HabitTrack {
   /// Links in the current chain: done and frozen days since the last miss.
   final int streak, best;
 
-  /// 0 to 1. Rises with each done day and falls a little with each miss, so one
-  /// bad day never wipes a month out.
+  /// 0 to 1. Rises with each done day and falls a little with each miss, frozen or
+  /// not, so one bad day never wipes a month out.
   final double strength;
 
   HabitSpec get spec => habit.spec;
@@ -367,7 +367,8 @@ int? usualWakeMinutes(Iterable<DailyMetrics> rows) {
 /// Each Monday-to-Sunday week needs [Habit.daysPerWeek] done days (fewer in the
 /// first week, and fewer when the bracelet sent nothing). Days not needed are
 /// rest days. When a week falls short, the first missing day is a freeze, as on
-/// Play's main streak, and any more break the chain.
+/// Play's main streak, and any more break the chain. With no chain to keep, that
+/// day is a plain miss.
 ///
 /// [rows] are synced days, used for bracelet habits. [checks] are the dates a
 /// one-tap habit was done.
@@ -378,15 +379,17 @@ HabitTrack trackHabit(
   Set<DateTime> checks = const {},
 }) {
   final end = civilDate(today);
-  final floor = _addDays(end, -(habitHistoryDays - 1));
   final started = civilDate(habit.startedOn);
   final done = {for (final date in checks) civilDate(date)};
-  var start = started.isAfter(end) ? end : started;
-  if (start.isBefore(floor)) start = floor;
+  final start = started.isAfter(end) ? end : started;
   final bracelet = habit.spec.source == HabitSource.bracelet;
   final byDate = {for (final row in rows) civilDate(row.date): row};
+  final wakeFrom = _addDays(end, -usualWakeDays);
   final usualWake = habit.key == HabitKey.steadyWake
-      ? usualWakeMinutes(rows.where((r) => civilDate(r.date).isBefore(end)))
+      ? usualWakeMinutes(rows.where((r) {
+          final date = civilDate(r.date);
+          return date.isBefore(end) && !date.isBefore(wakeFrom);
+        }))
       : null;
 
   // First pass: done, not done or no data for each day.
@@ -456,13 +459,17 @@ HabitTrack trackHabit(
   var strength = 0.0;
   final days = <HabitDay>[];
   for (var k = 0; k < raw.length; k++) {
-    final s = status[k];
+    var s = status[k];
+    if (s == HabitDayStatus.freeze && run == 0) s = HabitDayStatus.missed;
     if (s.links) {
       run++;
       best = math.max(best, run);
-      strength = strength * 0.93 + 0.07;
     } else if (s == HabitDayStatus.missed) {
       run = 0;
+    }
+    if (s == HabitDayStatus.done) {
+      strength = strength * 0.93 + 0.07;
+    } else if (s == HabitDayStatus.freeze || s == HabitDayStatus.missed) {
       strength *= 0.93;
     }
     days.add(HabitDay(date: raw[k].date, status: s, progress: raw[k].progress, detail: raw[k].detail));

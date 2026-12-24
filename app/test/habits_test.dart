@@ -1,9 +1,14 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:wearable_companion/core/demo/demo_overrides.dart';
+import 'package:wearable_companion/data/auth_repository.dart';
 import 'package:wearable_companion/data/daily_metrics.dart';
 import 'package:wearable_companion/data/habit_repository.dart';
+import 'package:wearable_companion/data/health_repository.dart';
+import 'package:wearable_companion/data/profile_repository.dart';
 import 'package:wearable_companion/data/providers.dart';
 import 'package:wearable_companion/features/play/domain/habits.dart';
 import 'package:wearable_companion/features/play/habits/chain_spiral.dart';
@@ -19,8 +24,95 @@ Set<DateTime> days(int from, int to, {Set<int> except = const {}}) => {
 };
 HabitDayStatus statusOn(HabitTrack track, int day) => track.on(dec(day))!.status;
 
+/// Holds the next save until [gate] completes.
+class _SlowHabitRepository extends InMemoryHabitRepository {
+  _SlowHabitRepository(List<Habit> habits) : super(habits: habits);
+  final gate = Completer<void>();
+
+  @override
+  Future<void> setCheck(String userId, String habitId, DateTime date, {required bool done}) async {
+    await gate.future;
+    return super.setCheck(userId, habitId, date, done: done);
+  }
+}
+
+/// Every day has 8,000 steps. Remembers the ranges asked for.
+class _StepsHealthRepository implements HealthRepository {
+  final ranges = <(DateTime, DateTime)>[];
+
+  @override
+  Future<List<DailyMetrics>> fetchRange(String userId, DateTime start, DateTime end) async {
+    ranges.add((start, end));
+    return [
+      for (var d = start; !d.isAfter(end); d = d.add(const Duration(days: 1)))
+        DailyMetrics(date: d, steps: 8000),
+    ];
+  }
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
 void main() {
+  test('a bracelet chain older than a year loads in ranges of a year at most', () async {
+    final health = _StepsHealthRepository();
+    final container = ProviderContainer(overrides: [
+      backendConfiguredProvider.overrideWithValue(true),
+      currentUserProvider.overrideWithValue(const AppUser(id: 'u')),
+      profileProvider.overrideWith(
+        (ref) async => Profile(userId: 'u', timezone: 'UTC', healthConsentAt: DateTime.utc(2024)),
+      ),
+      habitRepositoryProvider.overrideWithValue(InMemoryHabitRepository(habits: [
+        Habit(id: 's', key: HabitKey.steps7000, startedOn: today.subtract(const Duration(days: 799))),
+      ])),
+      todayDateProvider.overrideWithValue(DateTime(2026, 12, 24, 9)),
+      healthRepositoryProvider.overrideWithValue(health),
+    ]);
+    addTearDown(container.dispose);
+    final board = await container.read(habitBoardProvider.future);
+    expect(board!.tracks.single.streak, 800);
+    expect(health.ranges.length, 3);
+    expect(health.ranges.last.$2, today);
+    for (final (start, end) in health.ranges) {
+      expect(end.difference(start).inDays, lessThan(365));
+    }
+  });
+
   group('trackHabit', () {
+    test('a freeze needs a chain to keep: a habit never done has none', () {
+      final track = trackHabit(
+        Habit(id: 'a', key: HabitKey.stretch, startedOn: dec(7)),
+        today: dec(22),
+      );
+      expect(track.days.map((d) => d.status), isNot(contains(HabitDayStatus.freeze)));
+      expect(statusOn(track, 21), HabitDayStatus.missed);
+      expect((track.streak, track.best, track.strength), (0, 0, 0.0));
+    });
+
+    test('a frozen day keeps the chain but lowers the strength', () {
+      HabitTrack track(Set<DateTime> checks) => trackHabit(
+        Habit(id: 'a', key: HabitKey.stretch, startedOn: dec(7)),
+        today: today,
+        checks: checks,
+      );
+      final full = track(days(7, 24)), frozen = track(days(7, 24, except: {16}));
+      expect(statusOn(frozen, 16), HabitDayStatus.freeze);
+      expect(frozen.streak, full.streak);
+      expect(frozen.strength, lessThan(full.strength));
+    });
+
+    test('a chain keeps growing past 180 days', () {
+      final start = DateTime.utc(2026, 1, 1);
+      final track = trackHabit(
+        Habit(id: 'a', key: HabitKey.stretch, startedOn: start),
+        today: DateTime.utc(2026, 1, 260),
+        checks: {for (var d = 1; d <= 260; d++) DateTime.utc(2026, 1, d)},
+      );
+      expect((track.streak, track.best), (260, 260));
+      expect(track.round, 3);
+      expect(track.roundDays.length, 260 - 3 * chainRound);
+    });
+
     test('a daily habit done every day is one unbroken chain', () {
       final track = trackHabit(
         Habit(id: 'a', key: HabitKey.stretch, startedOn: dec(7)),
@@ -188,6 +280,48 @@ void main() {
       await tester.tap(find.text('Undo'));
       await tester.pumpAndSettle();
       expect(find.text('HOLD TO FORGE TODAY\'S LINK'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('scrolling from the button does not forge a link', (tester) async {
+      final repository = await open(tester);
+      await tester.ensureVisible(find.text('Screens off by 23:00'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Screens off by 23:00'));
+      await tester.pumpAndSettle();
+      final gesture = await tester.startGesture(tester.getCenter(find.byType(HoldToForgeButton)));
+      await tester.pump();
+      for (var i = 0; i < 20; i++) {
+        await gesture.moveBy(const Offset(0, -8));
+        await tester.pump(const Duration(milliseconds: 50));
+      }
+      await gesture.up();
+      await tester.pumpAndSettle();
+      expect((await repository.fetchChecks('demo', dec(24)))['demo-screens'], isEmpty);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('leaving while a link saves still updates Play', (tester) async {
+      final repository = _SlowHabitRepository([
+        Habit(id: 's', key: HabitKey.stretch, startedOn: dec(24)),
+      ]);
+      await open(tester, habits: repository);
+      await tester.ensureVisible(find.text('Stretch for 5 minutes'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Stretch for 5 minutes'));
+      await tester.pumpAndSettle();
+      final gesture = await tester.startGesture(tester.getCenter(find.byType(HoldToForgeButton)));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 800));
+      await gesture.up();
+      await tester.pump();
+      await tester.tap(find.byType(BackButton));
+      await tester.pumpAndSettle();
+      expect(find.text('0/1 today'), findsOneWidget);
+
+      repository.gate.complete();
+      await tester.pumpAndSettle();
+      expect(find.text('1/1 today'), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
 

@@ -18,12 +18,13 @@ begin
   exception when check_violation then failed := true; end;
   assert failed, 'a sixth habit is refused';
 
+  -- Make room first: at five habits the limit is what refuses.
+  delete from public.habits where key = 'water';
   failed := false;
   begin insert into public.habits (key) values ('screens_off');
   exception when unique_violation then failed := true; end;
   assert failed, 'the same habit twice is refused';
 
-  delete from public.habits where key = 'water';
   failed := false;
   begin insert into public.habits (key, started_on) values ('breathe', current_date - 10);
   exception when check_violation then failed := true; end;
