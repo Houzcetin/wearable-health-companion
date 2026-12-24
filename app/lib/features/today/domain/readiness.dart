@@ -57,6 +57,10 @@ class Readiness {
       signals.where((signal) => signal.off).firstOrNull;
 }
 
+/// What the coach is asked about a day with signals off.
+const readinessQuestion =
+    'Why do my sleep, resting heart rate and HRV look different from usual today?';
+
 /// Null until at least two of the three signals can be compared with a
 /// usual range, so one lonely number never decides the day.
 Readiness? assessReadiness(UsualSummary summary) {

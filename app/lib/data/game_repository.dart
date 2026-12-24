@@ -145,7 +145,8 @@ class DemoGameRepository implements GameRepository {
       days: [
         for (var i = 0; i < week.length; i++)
           ring(day.subtract(Duration(days: week.length - i)), week[i].$1, week[i].$2, week[i].$3),
-        ring(day, 1, 0.73, null),
+        // Last night was short, as in demoRows.
+        ring(day, 0.86, 0.73, null),
       ],
     );
   }

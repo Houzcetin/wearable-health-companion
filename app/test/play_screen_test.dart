@@ -40,18 +40,19 @@ void main() {
   testWidgets('demo: Play shows Ozzie, today\'s rings, the streak and the week', (tester) async {
     await openPlay(tester, []);
     expect(find.text('12-day streak'), findsOneWidget);
-    expect(find.text('Ozzie is proud'), findsOneWidget);
-    expect(find.text('You closed all three rings yesterday.'), findsOneWidget);
+    // The demo's last night was short, as Today says.
+    expect(find.text('Ozzie is sleepy'), findsOneWidget);
+    expect(find.text('You slept less than usual.'), findsOneWidget);
     // On Ozzie's card and on the user's league row.
     expect(find.text('Lv 7 · Jogger'), findsNWidgets(2));
     expect(find.text('190/350 XP'), findsOneWidget);
-    expect(find.text('Sleep · closed'), findsOneWidget);
+    expect(find.text('Sleep · 86%'), findsOneWidget);
     expect(find.text('Move · 73%'), findsOneWidget);
     expect(find.text('About 2,300 steps to go'), findsOneWidget);
     expect(find.text('Wind-down · tonight'), findsOneWidget);
     expect(find.text('In bed by 23:30'), findsOneWidget);
-    // 30 for sleep and 21 for 73 percent of Move.
-    expect(find.text('51 / 100 pts'), findsOneWidget);
+    // 25 for 86 percent of sleep and 21 for 73 percent of Move.
+    expect(find.text('46 / 100 pts'), findsOneWidget);
     expect(find.text('Last 7 days'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
@@ -66,7 +67,7 @@ void main() {
     await openPlay(tester, [
       gameProvider.overrideWith((ref) async => GameState(today: today, moodReason: 'no_data')),
     ]);
-    expect(find.text('Ozzie is feeling good'), findsOneWidget);
+    expect(find.byType(OzzieView), findsOneWidget);
     expect(find.textContaining('Your rings appear after your next sync'), findsOneWidget);
     expect(find.textContaining('streak'), findsNothing);
   });
@@ -99,7 +100,7 @@ void main() {
     expect([ring.stepGoal, ring.bedtimeTarget, ring.points], [9000, '00:15', 45]);
 
     final demo = await DemoGameRepository().fetchGame('demo', today);
-    expect(demo.todayRings!.points, 51);
+    expect(demo.todayRings!.points, 46);
     expect(demo.days.length, 7);
     expect(demo.weekPoints, greaterThan(500));
   });

@@ -19,6 +19,8 @@ import '../../data/providers.dart';
 import '../devices/device_battery_bar.dart';
 import '../fitness_test/domain/fitness_tests.dart';
 import '../fitness_test/fitness_test_screens.dart';
+import '../play/domain/ozzie_advice.dart';
+import '../play/ozzie/ozzie_tip.dart';
 import '../vitals/widgets/latest_heart_rate_row.dart';
 import '../workouts/ui/workout_today_card.dart';
 import 'domain/cardio_fitness.dart';
@@ -181,6 +183,7 @@ class _TodayScreenState extends ConsumerState<TodayScreen>
                   children: [
                     _DateLabel(date: ref.watch(todayDateProvider)),
                     const SizedBox(height: AppSpace.m),
+                    const OzzieTip(advice: todayAdvice),
                     ...!configured
                         ? _offline()
                         : data.when(

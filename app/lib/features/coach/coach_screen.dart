@@ -7,6 +7,8 @@ import '../../core/theme.dart';
 import '../../data/auth_repository.dart';
 import '../../data/coach_repository.dart';
 import '../../data/providers.dart';
+import '../play/domain/ozzie_advice.dart';
+import '../play/ozzie/ozzie_tip.dart';
 import 'widgets/coach_consent_card.dart';
 import 'widgets/message_bubble.dart';
 
@@ -34,6 +36,7 @@ class _CoachScreenState extends ConsumerState<CoachScreen> {
   // question rather than the very bottom: the answer is read from its start.
   final _latestQuestion = GlobalKey();
   bool _granting = false;
+  bool _asked = false;
   String? _consentError;
 
   @override
@@ -91,6 +94,7 @@ class _CoachScreenState extends ConsumerState<CoachScreen> {
         ref.read(coachThreadProvider).value?.sending == true) {
       return;
     }
+    _asked = true;
     _input.clear();
     // Close the keyboard so the answer is not hidden behind it.
     _dismissKeyboard();
@@ -118,7 +122,14 @@ class _CoachScreenState extends ConsumerState<CoachScreen> {
     });
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Coach'),
+        title: Row(mainAxisSize: MainAxisSize.min, children: [
+          const Flexible(child: Text('Coach', overflow: TextOverflow.ellipsis)),
+          // An earlier chat pushes the tip below the fold.
+          if (thread.value?.messages.isNotEmpty ?? false) ...const [
+            SizedBox(width: AppSpace.s),
+            OzzieAvatar(),
+          ],
+        ]),
         actions: [
           TextButton.icon(
             icon: const Icon(Icons.add, size: 18),
@@ -176,6 +187,11 @@ class _CoachScreenState extends ConsumerState<CoachScreen> {
     ),
   );
 
+  Widget _ozzie() => OzzieTip(
+    advice: (game, _) => coachAdvice(game),
+    onAsk: (question) => setState(() => _input.text = question),
+  );
+
   Widget _chat(CoachThread thread) => SafeArea(
     child: Column(
       children: [
@@ -187,6 +203,7 @@ class _CoachScreenState extends ConsumerState<CoachScreen> {
             keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
             child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
               if (thread.messages.isEmpty) ...[
+                _ozzie(),
                 const _CoachIntro(),
                 const SizedBox(height: AppSpace.l),
                 Wrap(spacing: 8, runSpacing: 8, children: [
@@ -215,6 +232,11 @@ class _CoachScreenState extends ConsumerState<CoachScreen> {
                       : '',
                   onFollowUp: (text) => setState(() => _input.text = text),
                 ),
+              // Under an earlier chat, until the first question of this visit.
+              if (thread.messages.isNotEmpty && !_asked && !thread.sending) ...[
+                const SizedBox(height: AppSpace.l),
+                _ozzie(),
+              ],
               if (thread.sending)
                 Semantics(
                   liveRegion: true, label: 'Coach is typing',

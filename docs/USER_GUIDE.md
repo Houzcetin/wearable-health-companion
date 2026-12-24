@@ -101,3 +101,5 @@ All under **Settings**:
 ## 8. Customize Ozzie
 
 In **Play**, tap **Customize** under Ozzie to change his name (up to 20 characters), skin, hair, facial hair, eyewear, headwear, shirt and shoes. The preview updates as you choose. The dice picks a random look and the arrow goes back to the original. Tap **Save** to keep it; the look is stored with your account. When Ozzie is sleepy he wears pyjamas and a nightcap instead of his kit.
+
+Your Ozzie is on the other tabs too. Each time you open **Today** or **Trends** he has a short tip that fits the day: your last night, your rings, the time of day or the chart in view. In **Coach** he suggests a question; tap it to put it in the box. If your body signals differ from usual, he never asks you to push. To hide him there, turn off **Tips from Ozzie** in **Settings**, which also has a shortcut to his look. The choice is kept on this device.

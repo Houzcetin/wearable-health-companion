@@ -12,8 +12,6 @@ import '../../../data/daily_metrics.dart';
 import '../domain/readiness.dart';
 import '../domain/usual.dart';
 
-const _readinessQuestion =
-    'Why do my sleep, resting heart rate and HRV look different from usual today?';
 const _loadQuestion =
     'My resting heart rate has been higher and my HRV lower than usual for '
     'the last few days. What changed in my data?';
@@ -243,12 +241,12 @@ class ReadinessCard extends StatelessWidget {
                     foregroundColor: AppColors.ink,
                     minimumSize: const Size.fromHeight(44),
                   ),
-                  onPressed: () => _askCoach(context, _readinessQuestion),
+                  onPressed: () => _askCoach(context, readinessQuestion),
                   child: const Text('Ask the coach why'),
                 )
               : OutlinedButton(
                   style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(44)),
-                  onPressed: () => _askCoach(context, _readinessQuestion),
+                  onPressed: () => _askCoach(context, readinessQuestion),
                   child: const Text('Ask the coach why'),
                 ),
         ],

@@ -11,6 +11,7 @@ import '../../data/health_repository.dart';
 import '../../data/providers.dart';
 import '../auth/auth_screens.dart' show healthDisclosure;
 import '../devices/device_battery_bar.dart';
+import '../play/ozzie/ozzie_settings_section.dart';
 import '../workouts/ui/workout_settings_section.dart';
 import 'export_file.dart';
 import 'widgets/birth_year_tile.dart';
@@ -279,6 +280,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   const SizedBox(height: AppSpace.s),
                   BodyTile(enabled: canAct),
                   const SizedBox(height: AppSpace.xl),
+                  const OzzieSettingsSection(),
                   const SectionHeader('Workouts'),
                   const WorkoutSettingsSection(),
                   const SizedBox(height: AppSpace.xl),

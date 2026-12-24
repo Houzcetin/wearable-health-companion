@@ -8,8 +8,11 @@ import '../../core/widgets/app_card.dart';
 import '../../data/challenges_repository.dart';
 import '../../data/friends_repository.dart';
 import '../../data/game_repository.dart';
+import '../../data/heart_rate_repository.dart';
 import '../../data/providers.dart';
 import 'domain/game.dart';
+import 'domain/ozzie_advice.dart';
+import 'ozzie/ozzie_provider.dart';
 import 'ozzie/ozzie_view.dart';
 import 'track/race_cards.dart';
 import 'widgets/activity_rings.dart';
@@ -162,12 +165,16 @@ class _StreakPill extends StatelessWidget {
   }
 }
 
-class _OzzieCard extends StatelessWidget {
+class _OzzieCard extends ConsumerWidget {
   const _OzzieCard({required this.state});
   final GameState state;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    // The same mood as on the other tabs, once today's data is in.
+    final state = ref.watch(ozzieProvider) ?? this.state;
+    final now = ref.watch(nowProvider)();
+    final lines = todayAdvice(state, now).lines;
     final theme = Theme.of(context);
     final (into, span) = state.levelProgress;
     return AppCard(
@@ -207,7 +214,7 @@ class _OzzieCard extends StatelessWidget {
                 ),
                 const SizedBox(height: AppSpace.s),
                 Text(
-                  '“${state.line}”',
+                  '“${lines[(now.day + 1) % lines.length]}”',
                   style: theme.textTheme.bodyMedium?.copyWith(fontStyle: FontStyle.italic),
                 ),
                 const SizedBox(height: AppSpace.m),
@@ -283,7 +290,6 @@ class _RingsCard extends StatelessWidget {
     final sleepGoalText = sleepGoal % 60 == 0
         ? '${sleepGoal ~/ 60} h'
         : '${sleepGoal ~/ 60} h ${sleepGoal % 60} min';
-    final stepsLeft = ((1 - (today.move ?? 0)) * today.stepGoal / 100).round() * 100;
 
     Widget legend(String label, String status, String detail, Color color) => Padding(
       padding: const EdgeInsets.only(top: AppSpace.s),
@@ -351,7 +357,7 @@ class _RingsCard extends StatelessWidget {
                   today.move == null ? 'no data' : today.moveClosed ? 'closed' : _percent(today.move),
                   today.moveClosed || today.move == null
                       ? 'Goal: ${steps.format(today.stepGoal)} steps'
-                      : 'About ${steps.format(stepsLeft)} steps to go',
+                      : 'About ${steps.format(today.stepsLeft)} steps to go',
                   palette.activity,
                 ),
                 legend(
