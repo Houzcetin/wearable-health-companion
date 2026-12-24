@@ -41,6 +41,13 @@ means jobs handled in this invocation; failed counts handled jobs that did not c
 successfully, including scheduled retries. Backlog rows failed in bulk after revocation are not
 counted unless they were handled in this run.
 
+`heart-rate-today` accepts a POST with a user JWT and returns that user's heart rate for today:
+the newest reading (today or yesterday), ten-minute averages, and the lowest, average and highest.
+It reads Google Health on request and stores no readings; only the time of the call is kept, for a
+15-second cooldown per user (`try_start_heart_rate`, HTTP 429 `heart_rate_rate_limited`). It
+returns 409 without health consent, without an active connection or when Google refuses the scope,
+and 502 when Google Health cannot answer.
+
 Required runtime settings: `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`,
 `GOOGLE_OAUTH_CLIENT_ID`, `GOOGLE_OAUTH_CLIENT_SECRET`, `OAUTH_STATE_SECRET`. They are read through
 `Deno.env.get`; no environment files are loaded. OAuth callback errors use only the brief's fixed
@@ -50,7 +57,7 @@ Run from the repository root:
 
 ```sh
 npx -y deno test --config supabase/functions/deno.json supabase/functions
-npx -y deno check --config supabase/functions/deno.json supabase/functions/health-oauth-start/index.ts supabase/functions/health-oauth-callback/index.ts supabase/functions/sync-worker/index.ts
+npx -y deno check --config supabase/functions/deno.json supabase/functions/health-oauth-start/index.ts supabase/functions/health-oauth-callback/index.ts supabase/functions/sync-worker/index.ts supabase/functions/heart-rate-today/index.ts
 ```
 
 The fixtures README documents every unverified real-account assumption. No remote project, Google

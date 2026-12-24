@@ -42,7 +42,7 @@ flowchart LR
     PG[("Postgres + RLS<br/>21 tables")]
     V[("Vault<br/>refresh tokens, cron secrets")]
     CR["pg_cron + pg_net<br/>scheduled-sync, every 15 min"]
-    EF["Edge Functions (Deno)<br/>health-oauth-start · health-oauth-callback<br/>health-webhook · sync-worker<br/>coach · export-data · delete-account"]
+    EF["Edge Functions (Deno)<br/>health-oauth-start · health-oauth-callback<br/>health-webhook · sync-worker · heart-rate-today<br/>coach · export-data · delete-account"]
     CR --> EF
     EF --> PG
     EF --> V
@@ -92,6 +92,7 @@ sequenceDiagram
 - `health-webhook` checks the Authorization secret and the signature, inserts into `sync_queue` (a unique index on user, data type and date while pending collapses duplicates) and returns 204. It does no heavy work and never invokes the worker.
 - `scheduled-sync` calls `public.run_scheduled_sync()` every 15 minutes via pg_cron. It queues all nine data types for today and the previous two local dates of every active connection, then calls `sync-worker` through pg_net. Vault supplies `project_url` and `sync_cron_secret`; the matching function secret is `SYNC_CRON_SECRET`. Missing Vault configuration produces a notice after enqueuing.
 - `sync-worker` accepts the constant-time cron secret, the service-role bearer, or a verified user JWT. Only cron/service calls claim the global queue through `claim_sync_jobs(batch_size)`; a user call uses the service-only overload `claim_sync_jobs(batch_size, p_user_id)` with the verified caller's ID and only touches that user's jobs. Before a user claim, the service-only `try_start_user_sync` RPC atomically allows one call per user per 60 seconds (`user_sync_rate_limits`); repeated or concurrent calls get HTTP 429 `sync_rate_limited`, which the app shows as "Sync already in progress. Try again in a minute." Users without health consent are skipped before their connection or Vault token is read. One call runs one bounded pass: it refreshes the access token, reads the affected dates, upserts aggregates, retries transient failures with a backoff of 30 s to 240 s (failing on attempt 5), and records `last_synced_at` only for users with no failure and no pending work. Details: [supabase/functions/README.md](../supabase/functions/README.md).
+- `heart-rate-today` reads the signed-in user's heart rate for today straight from Google Health (a ten-minute `rollUp`, then the samples of the last window) and returns it without storing any reading, so "only daily summaries are stored" stays true. It checks consent and the connection first and allows one call per user every 15 seconds (`try_start_heart_rate`). The values are as recent as the tracker's last sync; the app never calls them live.
 - First connection runs a 36-date backfill (calories need several requests because of the 14-day rollup limit), then the user taps **Sync now**.
 - We store **daily aggregates only**. Raw intraday streams are never stored. Demo rows (`is_demo`) come from the service-only `seed_demo_metrics` RPC.
 
@@ -205,6 +206,7 @@ RLS is enabled on **all 21 tables**. Clients can read their own rows; the servic
 | `daily_metrics` | (user_id, date) PK; sleep (minutes, efficiency, stages, bedtime, wake time), resting_hr, hrv_ms, spo2_avg, steps, active_zone_min, active_min, total_calories, exercise_count, is_demo | service role |
 | `sync_queue` | data_type, date, status (pending/running/done/failed), attempts, run_after, last_error; unique pending key | service role |
 | `user_sync_rate_limits` | user_id (cascades on account deletion), last_called_at; atomic 60-second cooldown for manual worker calls | service role |
+| `heart_rate_limits` | user_id (cascades on account deletion), last_called_at; atomic 15-second cooldown for `heart-rate-today`, no readings | service role |
 | `coach_messages` | thread_id, role, content, `facts_json` (tool results), created_at | service role |
 | `weekly_insights`, `summary_feedback` | prepared but not used by the app yet | – |
 | `workouts` | id (client UUID), user_id, type (walk/run/bike), source (auto/manual), started_at, ended_at, steps, distance_m, calories, weight_kg; checks bound a workout to 24 h | user inserts (RLS requires health consent), deletes own |
@@ -237,7 +239,7 @@ wearable-health-companion/
     ios/{Runner,RunnerTests}
   supabase/
     migrations/             # init, health_connect, stage5, workouts, workout_bounds
-    functions/{_shared,health-oauth-start,health-oauth-callback,health-webhook,sync-worker,coach,export-data,delete-account}/
+    functions/{_shared,health-oauth-start,health-oauth-callback,health-webhook,sync-worker,heart-rate-today,coach,export-data,delete-account}/
     config.toml
 ```
 

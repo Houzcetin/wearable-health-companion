@@ -176,6 +176,8 @@ How the limits behave:
 
 **Vault entries** (read by `run_scheduled_sync()`): `project_url` (`https://ftgozpdlwcoiwynqcslh.supabase.co`) and `sync_cron_secret` (same value as `SYNC_CRON_SECRET`). If either is missing, the cron job only enqueues and logs `scheduled_sync_missing_configuration`.
 
+**Heart rate during the day:** apply migration `20261223000000_heart_rate_limits.sql`, then deploy the function with `supabase functions deploy heart-rate-today`. It uses the same Google settings as `sync-worker`. Until both are done, the app says it could not read the heart rate; everything else works.
+
 **Cron job** `scheduled-sync`, every 15 minutes: queues the last 2 days for every active connection, then calls `sync-worker`. Check runs with:
 ```sql
 select status, start_time from cron.job_run_details d join cron.job j using (jobid)

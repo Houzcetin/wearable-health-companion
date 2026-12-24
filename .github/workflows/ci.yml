@@ -92,3 +92,4 @@ jobs:
           supabase/functions/health-oauth-start/index.ts
           supabase/functions/health-oauth-callback/index.ts
           supabase/functions/sync-worker/index.ts
+          supabase/functions/heart-rate-today/index.ts

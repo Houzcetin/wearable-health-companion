@@ -5,6 +5,7 @@ import '../../data/device_repository.dart';
 import '../../data/fitness_test_repository.dart';
 import '../../data/friends_repository.dart';
 import '../../data/game_repository.dart';
+import '../../data/heart_rate_repository.dart';
 import '../../data/providers.dart';
 import 'demo_mode.dart';
 import '../../features/workouts/data/workout_repository.dart';
@@ -32,6 +33,8 @@ List<Override> demoOverrides({DateTime Function()? clock, GameRepository? game})
     healthRepositoryProvider.overrideWithValue(DemoHealthRepository()),
     coachRepositoryProvider.overrideWithValue(DemoCoachRepository()),
     deviceRepositoryProvider.overrideWithValue(DemoDeviceRepository()),
+    heartRateRepositoryProvider.overrideWithValue(DemoHeartRateRepository(now)),
+    if (clock != null) nowProvider.overrideWithValue(clock),
     fitnessTestRepositoryProvider.overrideWithValue(InMemoryFitnessTestRepository()),
     gameRepositoryProvider.overrideWithValue(game ?? DemoGameRepository()),
     friendsRepositoryProvider.overrideWithValue(DemoFriendsRepository()),

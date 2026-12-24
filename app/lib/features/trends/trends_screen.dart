@@ -14,7 +14,12 @@ import 'widgets/sleep_details.dart';
 import 'widgets/trends_chart.dart';
 
 class TrendsScreen extends ConsumerStatefulWidget {
-  const TrendsScreen({super.key, this.initialMetric, this.launchId});
+  const TrendsScreen({super.key, this.initialMetric, this.launchId}) : only = null;
+
+  /// The history of one metric, opened from Vitals: no metric chips.
+  const TrendsScreen.single(TrendMetric this.only, {super.key})
+      : initialMetric = null, launchId = null;
+  final TrendMetric? only;
   final String? initialMetric;
   final Object? launchId;
   @override
@@ -31,13 +36,15 @@ class _TrendsScreenState extends ConsumerState<TrendsScreen> {
   @override
   void initState() {
     super.initState();
-    _metric = TrendMetric.fromQuery(widget.initialMetric);
+    _metric = widget.only ?? TrendMetric.fromQuery(widget.initialMetric);
   }
 
   @override
   void didUpdateWidget(covariant TrendsScreen oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.initialMetric != widget.initialMetric ||
+    if (widget.only != null) {
+      _metric = widget.only!;
+    } else if (oldWidget.initialMetric != widget.initialMetric ||
         oldWidget.launchId != widget.launchId) {
       _metric = TrendMetric.fromQuery(widget.initialMetric);
       _range = TrendRange.week;
@@ -52,23 +59,29 @@ class _TrendsScreenState extends ConsumerState<TrendsScreen> {
   @override
   Widget build(BuildContext context) {
     final data = ref.watch(trendsDataProvider((_metric, _range)));
+    final single = widget.only != null;
+    final ranges = SegmentedButton<TrendRange>(
+      showSelectedIcon: false,
+      style: const ButtonStyle(visualDensity: VisualDensity.compact),
+      segments: [
+        for (final range in TrendRange.values)
+          ButtonSegment(value: range, label: Text(range.label)),
+      ],
+      selected: {_range},
+      onSelectionChanged: (value) => setState(() => _range = value.first),
+    );
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Trends'),
+        // A long metric name shrinks instead of being cut off.
+        title: single
+            ? FittedBox(fit: BoxFit.scaleDown, child: Text(_metric.label))
+            : const Text('Trends'),
         actions: [
-          Padding(
-            padding: const EdgeInsets.only(right: AppSpace.l),
-            child: SegmentedButton<TrendRange>(
-              showSelectedIcon: false,
-              style: const ButtonStyle(visualDensity: VisualDensity.compact),
-              segments: [
-                for (final range in TrendRange.values)
-                  ButtonSegment(value: range, label: Text(range.label)),
-              ],
-              selected: {_range},
-              onSelectionChanged: (value) => setState(() => _range = value.first),
+          if (!single)
+            Padding(
+              padding: const EdgeInsets.only(right: AppSpace.l),
+              child: ranges,
             ),
-          ),
         ],
       ),
       body: ListView(
@@ -80,11 +93,13 @@ class _TrendsScreenState extends ConsumerState<TrendsScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Wrap(
+                  if (single)
+                    Align(alignment: Alignment.centerLeft, child: ranges)
+                  else Wrap(
                     spacing: AppSpace.s,
                     runSpacing: AppSpace.s,
                     children: [
-                      for (final metric in TrendMetric.values)
+                      for (final metric in TrendMetric.onTrends)
                         ChoiceChip(
                           label: Text(metric.label),
                           selected: _metric == metric,

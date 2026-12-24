@@ -38,6 +38,13 @@ Data reaches the app only after your device has synced through the Google Health
 
 ![Still learning](screenshots/today_learning_light.png)
 
+### Vitals and heart rate
+
+- **See all vitals**, under the cards, lists everything synced from Google Health: heart rate, resting heart rate, heart rate variability, blood oxygen, cardio fitness, steps, active zone minutes, active minutes, calories and sleep. Tap a row for its week and month history. A value your Fitbit has not sent shows "—".
+- **Latest … bpm** on the Heart card opens **Heart rate**: the newest reading with its time, today's chart in 10-minute averages, and the lowest, average and highest. Hours without readings stay empty.
+- **This is not a live reading.** It is as recent as your Fitbit's last sync with the Google Health app. If it is more than an hour old, open the Google Health app to sync, then tap refresh.
+- These readings are fetched when needed and are not saved by Nazir.
+
 ## 4. Trends
 
 ![Trends, light](screenshots/trends_light.png) ![Trends, dark](screenshots/trends_dark.png)

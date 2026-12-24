@@ -35,8 +35,10 @@ class _TrendsChartState extends State<TrendsChart> {
     final palette = MetricColors.of(context);
     final (color, tint) = switch (metric) {
       TrendMetric.sleep => (palette.sleep, palette.sleepTint),
-      TrendMetric.heart => (palette.heart, palette.heartTint),
-      TrendMetric.steps => (palette.activity, palette.activityTint),
+      TrendMetric.heart || TrendMetric.hrv || TrendMetric.spo2 || TrendMetric.cardioFitness =>
+        (palette.heart, palette.heartTint),
+      TrendMetric.steps || TrendMetric.activeZone || TrendMetric.active || TrendMetric.calories =>
+        (palette.activity, palette.activityTint),
     };
     // With a usual range, days inside it are muted so the off days stand out.
     final hasRange = data.usualLow != null && data.usualHigh != null;
@@ -51,6 +53,10 @@ class _TrendsChartState extends State<TrendsChart> {
       if (usual != null) metric.chartValue(usual),
       ...days.map((day) => day.value).whereType<double>().map(metric.chartValue),
     ].reduce(math.max);
+    final floor = [
+      metric.chartFloor,
+      ...days.map((day) => day.value).whereType<double>().map(metric.chartValue),
+    ].reduce(math.min);
     final still = MediaQuery.disableAnimationsOf(context);
     final lastIndex = days.length - 1;
     final ink = dark ? Colors.white : AppColors.ink;
@@ -94,8 +100,8 @@ class _TrendsChartState extends State<TrendsChart> {
                 duration: still ? Duration.zero : const Duration(milliseconds: 900),
                 builder: (context, t, _) => BarChart(
                 BarChartData(
-                  minY: 0,
-                  maxY: maxValue * 1.2,
+                  minY: floor,
+                  maxY: metric == TrendMetric.spo2 ? 100 : maxValue * 1.2,
                   alignment: BarChartAlignment.spaceAround,
                   borderData: FlBorderData(show: false),
                   gridData: FlGridData(
@@ -120,10 +126,12 @@ class _TrendsChartState extends State<TrendsChart> {
                         barRods: [
                           if (days[i].value != null)
                             () {
-                            final toY = metric.chartValue(days[i].value!) * _grow(t, i, days.length);
+                            final toY = floor +
+                                (metric.chartValue(days[i].value!) - floor) * _grow(t, i, days.length);
                             final stack = stackFor(i, toY);
                             final outside = hasRange && data.isOutsideUsual(days[i].value!);
                             return BarChartRodData(
+                              fromY: floor,
                               toY: toY,
                               rodStackItems: stack,
                               // Stacked: stages fill the bar; a night without
@@ -296,6 +304,8 @@ class _TrendsChartState extends State<TrendsChart> {
                       width: stacked ? 2.5 : 1.5))),
                   label: 'Today',
                 ),
+              if (floor > 0)
+                Text('Axis starts at ${metric.valueLabel(floor)}'),
               if (data.missingDays > 0)
                 const _LegendItem(swatch: Text('−'), label: 'No data'),
             ],
