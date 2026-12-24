@@ -3,6 +3,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../features/play/domain/habits.dart';
 import 'daily_metrics.dart';
+import 'health_repository.dart';
 import 'providers.dart';
 
 /// A habit to add: which one and how many days a week keep its chain.
@@ -50,12 +51,21 @@ class SupabaseHabitRepository implements HabitRepository {
 
   @override
   Future<Map<String, Set<DateTime>>> fetchChecks(String userId, DateTime from) async {
-    final rows = await _client
-        .from('habit_checks')
-        .select('habit_id,date')
-        .eq('user_id', userId)
-        .gte('date', _isoDate(from))
-        .limit(5000);
+    // The API returns at most 1,000 rows at a time.
+    const page = 1000;
+    final rows = <Map<String, dynamic>>[];
+    for (var offset = 0; ; offset += page) {
+      final batch = await _client
+          .from('habit_checks')
+          .select('habit_id,date')
+          .eq('user_id', userId)
+          .gte('date', _isoDate(from))
+          .order('date', ascending: true)
+          .order('habit_id', ascending: true)
+          .range(offset, offset + page - 1);
+      rows.addAll(batch);
+      if (batch.length < page) break;
+    }
     final checks = <String, Set<DateTime>>{};
     for (final row in rows) {
       final date = DateTime.tryParse('${row['date']}');
@@ -198,6 +208,19 @@ final habitRepositoryProvider = Provider<HabitRepository>((ref) {
   return client == null ? InMemoryHabitRepository() : SupabaseHabitRepository(client);
 });
 
+/// Synced days from [from] to [to], a year at a time: the API returns at most
+/// 1,000 rows.
+Future<List<DailyMetrics>> _fetchDays(
+  HealthRepository repository, String userId, DateTime from, DateTime to,
+) async {
+  final years = <Future<List<DailyMetrics>>>[];
+  for (var start = from; !start.isAfter(to); start = start.add(const Duration(days: 365))) {
+    final end = start.add(const Duration(days: 364));
+    years.add(repository.fetchRange(userId, start, end.isAfter(to) ? to : end));
+  }
+  return [for (final rows in await Future.wait(years)) ...rows];
+}
+
 /// The user's habits worked out for today. Null before health consent.
 final habitBoardProvider = FutureProvider<HabitBoard?>((ref) async {
   final today = civilDate(ref.watch(todayDateProvider));
@@ -209,16 +232,14 @@ final habitBoardProvider = FutureProvider<HabitBoard?>((ref) async {
   final habits = await repository.fetchHabits(userId);
   if (habits.isEmpty) return HabitBoard(today: today);
 
-  final floor = DateTime.utc(today.year, today.month, today.day - (habitHistoryDays - 1));
-  var from = habits.map((h) => civilDate(h.startedOn)).reduce((a, b) => a.isBefore(b) ? a : b);
-  if (from.isBefore(floor)) from = floor;
+  final from = habits.map((h) => civilDate(h.startedOn)).reduce((a, b) => a.isBefore(b) ? a : b);
   final needsRows = habits.any((h) => h.spec.source == HabitSource.bracelet);
   // The usual wake time looks at the two weeks before the start too.
   final rowsFrom = DateTime.utc(from.year, from.month, from.day - 14);
   final (checks, rows) = await (
     repository.fetchChecks(userId, from),
     needsRows
-        ? ref.watch(healthRepositoryProvider).fetchRange(userId, rowsFrom, today)
+        ? _fetchDays(ref.watch(healthRepositoryProvider), userId, rowsFrom, today)
         : Future.value(const <DailyMetrics>[]),
   ).wait;
   return HabitBoard(

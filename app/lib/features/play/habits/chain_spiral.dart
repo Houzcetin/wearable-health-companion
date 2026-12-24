@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -336,7 +337,8 @@ class _SpiralPainter extends CustomPainter {
 }
 
 /// Press and hold to finish a one-tap habit: the button fills over 0.7 s, so a
-/// stray tap never counts. Screen readers activate it with a double tap.
+/// stray tap never counts. Moving the finger (to scroll) lets go. Screen readers
+/// activate it with a double tap.
 class HoldToForgeButton extends StatefulWidget {
   const HoldToForgeButton({super.key, required this.label, required this.onForged, this.busy = false});
   final String label;
@@ -371,13 +373,23 @@ class _HoldToForgeButtonState extends State<HoldToForgeButton> with SingleTicker
     super.dispose();
   }
 
-  void _down() {
+  /// Where the finger went down; null once it lifts or starts to scroll.
+  Offset? _heldAt;
+
+  void _down(PointerDownEvent event) {
     if (widget.busy) return;
+    _heldAt = event.position;
     HapticFeedback.selectionClick();
     _fill.forward();
   }
 
+  void _move(PointerMoveEvent event) {
+    final from = _heldAt;
+    if (from != null && (event.position - from).distance > kTouchSlop) _up();
+  }
+
   void _up() {
+    _heldAt = null;
     if (!_fill.isCompleted) _fill.reverse();
   }
 
@@ -389,7 +401,8 @@ class _HoldToForgeButtonState extends State<HoldToForgeButton> with SingleTicker
     onTap: widget.busy ? null : widget.onForged,
     excludeSemantics: true,
     child: Listener(
-      onPointerDown: (_) => _down(),
+      onPointerDown: _down,
+      onPointerMove: _move,
       onPointerUp: (_) => _up(),
       onPointerCancel: (_) => _up(),
       child: AnimatedBuilder(

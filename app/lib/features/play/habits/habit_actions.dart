@@ -36,6 +36,9 @@ Future<bool> _save(
   final userId = ref.read(currentUserProvider)?.id;
   if (userId == null) return false;
   final messenger = ScaffoldMessenger.maybeOf(context);
+  // The user may leave the screen while this saves, and [ref] stops working then.
+  // The container still reloads the board, so Play shows the change.
+  final container = ProviderScope.containerOf(context, listen: false);
   try {
     await write(ref.read(habitRepositoryProvider), userId);
   } catch (_) {
@@ -44,9 +47,9 @@ Future<bool> _save(
     );
     return false;
   }
-  ref.invalidate(habitBoardProvider);
+  container.invalidate(habitBoardProvider);
   try {
-    await ref.read(habitBoardProvider.future);
+    await container.read(habitBoardProvider.future);
   } catch (_) {
     // The screen shows the load error with a retry.
   }
