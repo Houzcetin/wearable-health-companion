@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -313,10 +315,81 @@ void main() {
     expect(health.connections, before + 1);
     expect(path(), '/today');
 
-    container.read(routerProvider).go('/connect');
+    container.read(routerProvider).go('/connect?manage=1');
     await tester.pumpAndSettle();
     await tester.tap(find.text('Back'));
     await tester.pumpAndSettle();
     expect(path(), '/settings');
   });
+
+  testWidgets('a connected user reopening the app goes to Today, not Connect', (
+    tester,
+  ) async {
+    final auth = FakeAuthRepository();
+    addTearDown(auth.close);
+    final health = _SlowHealthRepository();
+    final container = ProviderContainer(
+      overrides: [
+        backendConfiguredProvider.overrideWithValue(true),
+        authRepositoryProvider.overrideWithValue(auth),
+        profileRepositoryProvider.overrideWithValue(FakeProfileRepository()),
+        healthRepositoryProvider.overrideWithValue(health),
+        todayDateProvider.overrideWithValue(testToday),
+      ],
+    );
+    addTearDown(container.dispose);
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: const HealthCompanionApp(),
+      ),
+    );
+    String path() => container.read(routerProvider).routeInformationProvider.value.uri.path;
+    // The status is still on its way from the server.
+    for (var i = 0; i < 5; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    expect(health.connections, 1);
+    expect(find.text('Connect Google Health'), findsNothing);
+    expect(path(), '/today');
+
+    health.status.complete(
+      const HealthConnection(status: ConnectionStatus.active),
+    );
+    await tester.pumpAndSettle();
+    expect(path(), '/today');
+    expect(find.text('Reconnect Google Health'), findsNothing);
+  });
+
+  testWidgets('a failed status check moves on to Today once it succeeds', (
+    tester,
+  ) async {
+    final health = _SlowHealthRepository()..statusError = Exception('offline');
+    final container = await start(
+      tester,
+      auth: FakeAuthRepository(),
+      profile: FakeProfileRepository(),
+      health: health,
+    );
+    String path() => container.read(routerProvider).routeInformationProvider.value.uri.path;
+    expect(path(), '/connect');
+    health
+      ..statusError = null
+      ..status.complete(const HealthConnection(status: ConnectionStatus.active));
+    container.invalidate(connectionProvider);
+    await tester.pumpAndSettle();
+    expect(path(), '/today');
+  });
+}
+
+/// Answers the connection status only when the test completes [status].
+class _SlowHealthRepository extends FakeHealthRepository {
+  final status = Completer<HealthConnection?>();
+  Object? statusError;
+  @override
+  Future<HealthConnection?> fetchConnection(String userId) async {
+    connections++;
+    if (statusError != null) throw statusError!;
+    return status.future;
+  }
 }
