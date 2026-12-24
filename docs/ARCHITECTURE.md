@@ -214,6 +214,7 @@ RLS is enabled on **all 21 tables**. Clients can read their own rows; the servic
 | `characters`, `point_events`, `streaks` | Ozzie (name, level, xp, mood), the points ledger and the streaks; see 7 | service role (`apply_game_state`) |
 | `friendships`, `friend_invites`, `high_fives` | friends (one row per pair), single-use invite codes, and one high-five per friend per day; see 7 | RPCs only (`accept_friend_invite`, `create_friend_invite`, `send_high_five`, `remove_friend`) |
 | `invite_attempts` | wrong invite codes per user, for the guessing limit | `accept_friend_invite` only; no client access |
+| `habits`, `habit_checks` | the user's habits (at most five, one of each; key, days a week, the "After I…, I'll…" plan, start date) and the days a one-tap habit was done; see 7 | user selects, inserts and deletes own rows; updates only the plan |
 | `tasks`, `challenges`, `challenge_members`, `team_streaks` | game-layer schema for challenges (a later phase). Present with RLS, no app code uses them yet | – |
 
 Friends read each other's data only through the `get_friend_board()` security-definer RPC, which returns game fields only, and only when both people share.
@@ -266,6 +267,11 @@ Optional, outside the required MVP (see PLAN.md). Phase 1 (rings, points, streak
 - **High-fives:** one per friend per day, only between friends who both share (`send_high_five`).
 - **Display names** are what friends see. They start as the Google name, or empty ("Friend" on boards), never the e-mail prefix, and can be changed on the invite screen.
 - The app shows the league on Play (top three and the gap to the next person), a League screen (this week, today or streaks; high-five; long-press to remove a friend) and an Invite screen (share or copy the code, enter a code, sharing switch, name).
+- **Habits.** People pick up to five from a fixed catalogue (`app/lib/features/play/domain/habits.dart`). Six are bracelet habits (sleep 7 hours, in bed by 23:30, wake within 30 minutes of the usual time, 7,000 steps, 20 active zone minutes, a workout), judged in the app from `daily_metrics`, so nothing is stored for them. Six are one-tap habits: holding a button for 0.7 seconds adds a `habit_checks` row for the day. Today and the two days before can be changed; a trigger allows three days for time zones.
+  - Each Monday-to-Sunday week needs the habit's days a week (fewer in the first week, and fewer when the bracelet sent nothing). Days not needed are rest days. When a week falls short, the first missing day is a freeze, like the main streak, and any more break the chain. An unfinished today never breaks it.
+  - The chain is the done and frozen days since the last miss. Habit strength is a moving average (each day keeps 93 percent of the last), so one miss lowers it a little instead of resetting it.
+  - Screens: a Habits card on Play, the spiral (`/play/habits`: 66 links a round, the median time to a habit feeling automatic in Lally et al., 2010), a month calendar with the plan (`/play/habits/:id`) and the picker (`/play/habits/new`). Animations stop with Reduce Motion.
+  - Habits and checks are in the data export. They are not health measurements, so "Delete health data" keeps them; deleting the account removes them.
 
 ## 8. Risks
 - Testing-mode refresh tokens expire after about 7 days (section 1). Publish the consent screen or have testers reconnect weekly.

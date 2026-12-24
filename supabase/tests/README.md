@@ -14,6 +14,7 @@ psql -X -v ON_ERROR_STOP=1 -f supabase/tests/sync_worker.sql
 psql -X -v ON_ERROR_STOP=1 -f supabase/tests/play.sql
 psql -X -v ON_ERROR_STOP=1 -f supabase/tests/challenges.sql
 psql -X -v ON_ERROR_STOP=1 -f supabase/tests/heart_rate_limits.sql
+psql -X -v ON_ERROR_STOP=1 -f supabase/tests/habits.sql
 python3 supabase/tests/sync_worker_concurrency.py
 ```
 
@@ -35,6 +36,9 @@ scores hidden while either person does not share, results saved a day after the 
 deletion, and account deletion.
 `heart_rate_limits.sql` covers the 15-second cooldown of on-demand heart rate and its
 service-only privileges.
+`habits.sql` covers habits: the limit of five, one of each, no backdated starts, taps only
+for one-tap habits within three days of today, plan-only updates, RLS between users,
+privileges and account deletion.
 All SQL files roll back their fixtures.
 
 The concurrency script requires only Python's standard library and `psql`. It

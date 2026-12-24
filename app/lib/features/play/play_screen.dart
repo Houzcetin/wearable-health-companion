@@ -8,10 +8,12 @@ import '../../core/widgets/app_card.dart';
 import '../../data/challenges_repository.dart';
 import '../../data/friends_repository.dart';
 import '../../data/game_repository.dart';
+import '../../data/habit_repository.dart';
 import '../../data/heart_rate_repository.dart';
 import '../../data/providers.dart';
 import 'domain/game.dart';
 import 'domain/ozzie_advice.dart';
+import 'habits/habits_card.dart';
 import 'ozzie/ozzie_provider.dart';
 import 'ozzie/ozzie_view.dart';
 import 'track/race_cards.dart';
@@ -28,6 +30,7 @@ class PlayScreen extends ConsumerWidget {
     ref.invalidate(gameProvider);
     ref.invalidate(friendBoardProvider);
     ref.invalidate(challengesProvider);
+    ref.invalidate(habitBoardProvider);
     try {
       await ref.read(gameProvider.future);
     } catch (_) {
@@ -92,6 +95,7 @@ class _Content extends StatelessWidget {
       if (state.hasRings) ...[
         _RingsCard(state: state),
         const SizedBox(height: AppSpace.m),
+        const HabitsCard(),
         const _League(),
         const ChallengesSection(),
         _WeekCard(state: state),
@@ -104,6 +108,7 @@ class _Content extends StatelessWidget {
           ),
         ),
         const SizedBox(height: AppSpace.m),
+        const HabitsCard(),
         const _League(),
         const ChallengesSection(),
       ],

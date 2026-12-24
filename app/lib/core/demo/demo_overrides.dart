@@ -5,6 +5,7 @@ import '../../data/device_repository.dart';
 import '../../data/fitness_test_repository.dart';
 import '../../data/friends_repository.dart';
 import '../../data/game_repository.dart';
+import '../../data/habit_repository.dart';
 import '../../data/heart_rate_repository.dart';
 import '../../data/providers.dart';
 import 'demo_mode.dart';
@@ -19,8 +20,9 @@ import 'demo_repositories.dart';
 ///
 /// [clock], when given, drives the demo workouts. Tests pass a fixed time:
 /// just after midnight the demo walk has not ended yet, so there is nothing
-/// to confirm. Without it, the workout clock keeps its own default. [game] replaces the sample Play data in tests.
-List<Override> demoOverrides({DateTime Function()? clock, GameRepository? game}) {
+/// to confirm. Without it, the workout clock keeps its own default. [game] and
+/// [habits] replace the sample Play data in tests.
+List<Override> demoOverrides({DateTime Function()? clock, GameRepository? game, HabitRepository? habits}) {
   final now = clock ?? DateTime.now;
   final auth = DemoAuthRepository();
   final history = DemoMotionHistory(now);
@@ -37,6 +39,7 @@ List<Override> demoOverrides({DateTime Function()? clock, GameRepository? game})
     if (clock != null) nowProvider.overrideWithValue(clock),
     fitnessTestRepositoryProvider.overrideWithValue(InMemoryFitnessTestRepository()),
     gameRepositoryProvider.overrideWithValue(game ?? DemoGameRepository()),
+    habitRepositoryProvider.overrideWithValue(habits ?? InMemoryHabitRepository.demo(now())),
     friendsRepositoryProvider.overrideWithValue(DemoFriendsRepository()),
     challengesRepositoryProvider.overrideWithValue(DemoChallengesRepository()),
     motionHistorySourceProvider.overrideWithValue(history),

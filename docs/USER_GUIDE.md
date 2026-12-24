@@ -98,7 +98,18 @@ All under **Settings**:
 - **Delete account** permanently removes your account and all data and revokes access.
 - **Sign out** is on the account card at the top.
 
-## 8. Customize Ozzie
+## 8. Habits
+
+In **Play**, the **Habits** card shows each habit, its last seven days and how long its chain is. Tap **Pick habits** (or **+** on the Habits screen) to choose up to five:
+
+- **Checked by your bracelet:** sleep 7 hours, in bed by 23:30, waking at a steady time, 7,000 steps, 20 active zone minutes and workouts. They tick themselves off after a sync.
+- **One tap a day:** morning daylight, screens off by 23:00, no caffeine after 14:00, stretching, breathing and water. Press and hold **Hold to forge today's link** until it fills. **Undo** takes it back.
+
+The Habits screen draws each day as a link on a spiral of 66, about how long a habit takes to feel automatic. Bright links are the current chain, grey ones an earlier chain, ice-blue ones a freeze and dashed ones a miss. One missed day a week is forgiven; a second breaks the chain.
+
+Tap **Calendar and plan** to see the month. There you can mark today or the two days before for one-tap habits, choose how many days a week keep the chain (from 3 to every day), tie the habit to something you already do ("After I brush my teeth, I'll put my phone on the charger") or remove it.
+
+## 9. Customize Ozzie
 
 In **Play**, tap **Customize** under Ozzie to change his name (up to 20 characters), skin, hair, facial hair, eyewear, headwear, shirt and shoes. The preview updates as you choose. The dice picks a random look and the arrow goes back to the original. Tap **Save** to keep it; the look is stored with your account. When Ozzie is sleepy he wears pyjamas and a nightcap instead of his kit.
 

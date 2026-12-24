@@ -5,6 +5,9 @@ import 'package:go_router/go_router.dart';
 import '../data/providers.dart';
 import '../features/auth/auth_screens.dart';
 import '../features/coach/coach_screen.dart';
+import '../features/play/habits/habit_detail_screen.dart';
+import '../features/play/habits/habit_picker_screen.dart';
+import '../features/play/habits/habits_screen.dart';
 import '../features/play/invite_screen.dart';
 import '../features/play/league_screen.dart';
 import '../features/play/ozzie/ozzie_editor_screen.dart';
@@ -117,6 +120,17 @@ final routerProvider = Provider<GoRouter>((ref) {
               GoRoute(path: 'ozzie', builder: (_, _) => const OzzieEditorScreen()),
               GoRoute(path: 'league', builder: (_, _) => const LeagueScreen()),
               GoRoute(path: 'invite', builder: (_, _) => const InviteScreen()),
+              GoRoute(
+                path: 'habits',
+                builder: (_, state) => HabitsScreen(initialHabitId: state.uri.queryParameters['habit']),
+                routes: [
+                  GoRoute(path: 'new', builder: (_, _) => const HabitPickerScreen()),
+                  GoRoute(
+                    path: ':id',
+                    builder: (_, state) => HabitDetailScreen(habitId: state.pathParameters['id']!),
+                  ),
+                ],
+              ),
               GoRoute(path: 'challenge/new', builder: (_, _) => const NewChallengeScreen()),
               GoRoute(
                 path: 'challenge/:id',
