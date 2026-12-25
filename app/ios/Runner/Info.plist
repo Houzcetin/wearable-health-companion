@@ -9,7 +9,10 @@
 	<key>UIBackgroundModes</key>
 	<array>
 		<string>fetch</string>
+		<string>location</string>
 	</array>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>Measure your distance during a fitness test. Your route is not saved.</string>
 	<key>NSMotionUsageDescription</key>
 	<string>Recognize walks, runs and bike rides and count steps for your workouts.</string>
 	<key>CADisableMinimumFrameDurationOnPhone</key>

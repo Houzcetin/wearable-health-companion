@@ -109,6 +109,22 @@ Carry the phone. For each activity: finish it, wait over a minute, then check. R
 | 6.12 | Motion history older than 24 hours. | Not offered; only the last 24 hours are checked. | ☐ |
 | 6.13 | Block pedometer access or use a bout with no step data. | The card says "Steps unavailable" and shows no zero steps, distance or calories; **Save** and **Discard** still work. | ☐ |
 
+## 6b. Fitness test with GPS
+
+Not yet run on a device. Use a 400 m track (lane 1) so the true distance is known.
+
+| # | Step | Expected | Done |
+|---|---|---|---|
+| 6b.1 | Today → Cardio fitness → fitness test → **Measure with GPS**. | iOS asks for location only now, with the text "Measure your distance during a fitness test. Your route is not saved." | ☐ |
+| 6b.2 | Allow **While Using**, wait outdoors. | **Ready** with an accuracy, usually within a minute; **Start** becomes active. | ☐ |
+| 6b.3 | 2.4 km run: start at the line, lock the phone, run 6 laps. | Measuring goes on while locked (blue location indicator). It ends within about 50 m of the line. | ☐ |
+| 6b.4 | 12-minute run with the phone locked; note where you are at 12:00. | The distance is within about 2% of the laps you counted. | ☐ |
+| 6b.5 | Finish with notifications allowed, then without. | "Fitness test finished" with a sound; without permission no prompt appears and the result is on the screen. | ☐ |
+| 6b.6 | Turn **Precise Location** off, or deny location. | A clear message with **Open settings**; after fixing it and returning, the search starts by itself. | ☐ |
+| 6b.7 | Leave a running test and choose **Stop**. | The location indicator goes away. | ☐ |
+
+On Android 14 or later, repeat 6b.1 to 6b.4: a "Fitness test" notification shows while measuring.
+
 ## 7. Background refresh reminders
 
 iOS decides when background refresh runs (the earliest request is an hour away), so test it with the debugger first and with real hardware afterwards.

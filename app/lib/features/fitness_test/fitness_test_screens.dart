@@ -1,6 +1,8 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
@@ -8,9 +10,14 @@ import '../../core/theme.dart';
 import '../../core/widgets/app_card.dart';
 import '../../data/daily_metrics.dart';
 import '../../data/fitness_test_repository.dart';
+import '../../data/heart_rate_repository.dart' show nowProvider;
 import '../../data/providers.dart';
 import '../today/domain/cardio_fitness.dart';
+import 'data/gps_source.dart';
 import 'domain/fitness_tests.dart';
+import 'domain/gps_test_meter.dart';
+
+part 'gps_measure_page.dart';
 
 /// Cardio fitness amber, with a tint and a text shade that pass contrast.
 class FitnessColors {
@@ -50,11 +57,11 @@ Future<void> showFitnessTestPicker(
   );
 }
 
-class _TestPicker extends StatelessWidget {
+class _TestPicker extends ConsumerWidget {
   const _TestPicker();
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
     return SafeArea(
       child: SingleChildScrollView(
@@ -65,9 +72,11 @@ class _TestPicker extends StatelessWidget {
             Padding(
               padding: const EdgeInsets.only(top: AppSpace.s, bottom: AppSpace.l),
               child: Text(
-                'Do a short test with any watch or running app, then enter your '
-                'result. It gives a much closer VO2 max than the estimate from '
-                'your resting heart rate.',
+                '${ref.watch(gpsSourceProvider).supported
+                    ? "Do a short test, measured by this phone's GPS or any watch. "
+                    : 'Do a short test with any watch or running app, then enter your result. '}'
+                'It gives a much closer VO2 max than the estimate from your '
+                'resting heart rate.',
                 style: theme.textTheme.bodyMedium?.copyWith(
                   color: theme.colorScheme.onSurfaceVariant,
                 ),
@@ -169,9 +178,9 @@ class _TestOption extends StatelessWidget {
   }
 }
 
-enum _Step { guide, enter, result }
+enum _Step { guide, measure, enter, result }
 
-/// How to do one test, entering the result, and the VO2 max it gives.
+/// How to do one test, measuring it or entering the result, and the VO2 max it gives.
 class FitnessTestScreen extends ConsumerStatefulWidget {
   const FitnessTestScreen({super.key, required this.kind, this.baseline});
   final FitnessTestKind kind;
@@ -190,6 +199,12 @@ class _FitnessTestScreenState extends ConsumerState<FitnessTestScreen> {
 
   /// True when the age comes from the birth year in Settings.
   var _ageKnown = false;
+
+  /// True while GPS measures a test, which leaving the page would lose.
+  var _running = false;
+
+  /// True when the entered result comes from GPS.
+  var _measured = false;
 
   TestGuide get _guide => guideFor(widget.kind);
 
@@ -227,9 +242,53 @@ class _FitnessTestScreenState extends ConsumerState<FitnessTestScreen> {
 
   void _back() => switch (_step) {
     _Step.guide => Navigator.of(context).pop(),
+    _Step.measure => unawaited(_leaveMeasuring()),
     _Step.enter => _go(_Step.guide, forward: false),
     _Step.result => _go(_Step.enter, forward: false),
   };
+
+  Future<void> _leaveMeasuring() async {
+    if (_running) {
+      final stop = await showDialog<bool>(
+        context: context,
+        builder: (context) => AlertDialog(
+          title: const Text('Stop the test?'),
+          content: const Text('What you have done so far will not be saved.'),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(false),
+              child: const Text('Keep going'),
+            ),
+            TextButton(
+              key: const Key('gps-confirm-stop'),
+              onPressed: () => Navigator.of(context).pop(true),
+              child: const Text('Stop'),
+            ),
+          ],
+        ),
+      );
+      // The test may have ended by itself while the question was open.
+      if (stop != true || !mounted || _step != _Step.measure) return;
+    }
+    _running = false;
+    _go(_Step.guide, forward: false);
+  }
+
+  void _useMeasured(GpsTestResult result) {
+    _input = switch (widget.kind) {
+      FitnessTestKind.run12min => _input.copyWith(distanceM: result.distanceM),
+      FitnessTestKind.run2400m => _input.copyWith(runSeconds: result.seconds),
+      FitnessTestKind.walk1600m => _input.copyWith(walkSeconds: result.seconds),
+    };
+    _date = civilDate(ref.read(todayDateProvider));
+    _measured = true;
+    _go(_Step.enter);
+  }
+
+  void _enterByHand() {
+    _measured = false;
+    _go(_Step.enter);
+  }
 
   Future<void> _save() async {
     final test = _input.toTest(widget.kind, _date);
@@ -258,11 +317,24 @@ class _FitnessTestScreenState extends ConsumerState<FitnessTestScreen> {
   Widget build(BuildContext context) {
     final reduceMotion = MediaQuery.disableAnimationsOf(context);
     final page = switch (_step) {
-      _Step.guide => _GuidePage(guide: _guide, onDone: () => _go(_Step.enter)),
+      _Step.guide => _GuidePage(
+        guide: _guide,
+        onMeasure: ref.watch(gpsSourceProvider).supported
+            ? () => _go(_Step.measure)
+            : null,
+        onDone: _enterByHand,
+      ),
+      _Step.measure => _MeasurePage(
+        guide: _guide,
+        onRunning: (running) => _running = running,
+        onMeasured: _useMeasured,
+        onManual: _enterByHand,
+      ),
       _Step.enter => _EnterPage(
         guide: _guide,
         input: _input,
         ageKnown: _ageKnown,
+        measured: _measured,
         date: _date,
         today: civilDate(ref.read(todayDateProvider)),
         onInput: (input) => setState(() => _input = input),
@@ -372,8 +444,11 @@ class _Kicker extends StatelessWidget {
 }
 
 class _GuidePage extends StatelessWidget {
-  const _GuidePage({required this.guide, required this.onDone});
+  const _GuidePage({required this.guide, required this.onMeasure, required this.onDone});
   final TestGuide guide;
+
+  /// Null where the phone cannot measure the test.
+  final VoidCallback? onMeasure;
   final VoidCallback onDone;
 
   @override
@@ -382,13 +457,35 @@ class _GuidePage extends StatelessWidget {
     final scheme = theme.colorScheme;
     final amber = FitnessColors.of(context);
     final palette = MetricColors.of(context);
+    const doneText = Text("I've done it, enter my result");
     return _Page(
       actions: [
-        FilledButton(
-          key: const Key('fitness-test-done'),
-          onPressed: onDone,
-          child: const Text("I've done it, enter my result"),
-        ),
+        if (onMeasure == null)
+          FilledButton(
+            key: const Key('fitness-test-done'),
+            onPressed: onDone,
+            child: doneText,
+          )
+        else ...[
+          Text(
+            'GPS is only used during the test. Your route is never saved or sent.',
+            textAlign: TextAlign.center,
+            style: theme.textTheme.bodySmall?.copyWith(color: scheme.onSurfaceVariant),
+          ),
+          const SizedBox(height: AppSpace.s),
+          FilledButton.icon(
+            key: const Key('fitness-test-gps'),
+            onPressed: onMeasure,
+            icon: const Icon(Icons.gps_fixed),
+            label: const Text('Measure with GPS'),
+          ),
+          const SizedBox(height: AppSpace.xs),
+          TextButton(
+            key: const Key('fitness-test-done'),
+            onPressed: onDone,
+            child: doneText,
+          ),
+        ],
       ],
       children: [
         Row(
@@ -435,7 +532,8 @@ class _GuidePage extends StatelessWidget {
         ),
         const SizedBox(height: AppSpace.l),
         const SectionHeader("What you'll do"),
-        for (final (i, step) in guide.steps.indexed)
+        for (final (i, step)
+            in (onMeasure == null ? guide.steps : guide.gpsSteps).indexed)
           Padding(
             padding: const EdgeInsets.only(bottom: 14),
             child: Row(
@@ -490,6 +588,7 @@ class _EnterPage extends StatelessWidget {
     required this.guide,
     required this.input,
     required this.ageKnown,
+    required this.measured,
     required this.date,
     required this.today,
     required this.onInput,
@@ -499,6 +598,9 @@ class _EnterPage extends StatelessWidget {
   final TestGuide guide;
   final TestInput input;
   final bool ageKnown;
+
+  /// The distance or time was filled in by GPS.
+  final bool measured;
   final DateTime date, today;
   final ValueChanged<TestInput> onInput;
   final ValueChanged<DateTime> onDate;
@@ -606,6 +708,20 @@ class _EnterPage extends StatelessWidget {
         _Kicker(guide.title),
         Text('Your result', style: AppType.number(40)),
         const SizedBox(height: 14),
+        if (measured) ...[
+          _InfoRow(
+            icon: Icons.gps_fixed,
+            iconColor: amber.text,
+            iconBackground: amber.tint,
+            title: 'Measured with GPS',
+            body: walk
+                ? 'Your time is filled in. Now set your heart rate: read your '
+                      'watch, or count your pulse for 15 seconds and multiply by 4.'
+                : 'Your ${guide.kind == FitnessTestKind.run12min ? 'distance' : 'time'} '
+                      'is filled in. You can still change it.',
+          ),
+          const SizedBox(height: AppSpace.l),
+        ],
         for (final field in fields) ...[field, const SizedBox(height: AppSpace.m)],
         AppCard(
           padding: const EdgeInsets.fromLTRB(16, 12, 16, 14),
