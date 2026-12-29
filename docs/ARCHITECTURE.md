@@ -221,10 +221,11 @@ Friends read each other's data only through the `get_friend_board()` security-de
 
 ## 5. Flutter app
 
-- **Stack:** Flutter stable, Riverpod, go_router, supabase_flutter, fl_chart, google_sign_in, flutter_web_auth_2, intl, share_plus, flutter_local_notifications, flutter_activity_recognition, pedometer.
+- **Stack:** Flutter stable, Riverpod, go_router, supabase_flutter, fl_chart, google_sign_in, flutter_web_auth_2, intl, share_plus, flutter_local_notifications, flutter_activity_recognition, pedometer, geolocator.
 - **Layers:** `lib/core` (theme, router, shared widgets), `lib/data` (auth, profile, health and coach repositories and Riverpod providers; screens never call the network directly), `lib/features/<feature>` for each screen. Workouts keep their own `domain/` (detector, backfill, notification bridge), `data/` (sources, repository, pending queue, history source, local notifications) and `ui/`.
 - **Navigation:** onboarding and consent → sign in → connect Google Health → shell with four tabs: **Today**, **Trends**, **Coach**, **Settings**. Auto-detect workouts lives on Today and in Settings → Workout detection. The Play screen is a placeholder and is not in the tab bar.
 - **Design:** one theme with light and dark modes, shared cards and a usual-range bar. "Usual" is the 28-day median ("typical"); the usual range is the 10th to 90th percentile, never narrower than a fixed margin (15 min of sleep, 2 bpm, 10% of steps).
+- **GPS fitness test:** `lib/features/fitness_test`. `PhoneGpsSource` (geolocator) gives about one position a second, also with the screen locked: iOS uses the `location` background mode with "While Using" permission, Android a foreground service. `GpsTestMeter` is plain Dart. It ignores positions less accurate than 20 m and jumps faster than 12 m/s, counts distance in steps of at least 10 m so jitter does not add up, and interpolates the finish. If the signal is missing for more than 30 s in total (gaps over 10 s), it gives no number. Positions stay in memory; only the distance or time is saved, in the existing `fitness_tests` columns.
 - **iOS native:** `Runner/WorkoutMotionHistory.swift` (CoreMotion history, pedometer, BGAppRefreshTask, UserDefaults checkpoints) and `RunnerTests`.
 
 ## 6. Repo layout

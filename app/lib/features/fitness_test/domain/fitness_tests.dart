@@ -172,10 +172,14 @@ class TestGuide {
     required this.meta,
     required this.chips,
     required this.steps,
+    required this.gpsSteps,
   });
   final FitnessTestKind kind;
   final String title, kicker, summary, about, meta;
-  final List<String> chips, steps;
+  final List<String> chips;
+
+  /// What to do with a watch, and where this phone's GPS can measure the test.
+  final List<String> steps, gpsSteps;
 }
 
 const testGuides = [
@@ -195,6 +199,12 @@ const testGuides = [
           'minutes. A steady pace beats a fast start.',
       'Note the distance when the 12 minutes are up.',
     ],
+    gpsSteps: [
+      'Find a flat, open route. Tall buildings and trees weaken GPS.',
+      'Warm up for 10 minutes with easy jogging.',
+      'Tap Measure with GPS, wait for the signal and tap Start.',
+      'Run as far as you can in 12 minutes. A steady pace beats a fast start.',
+    ],
   ),
   TestGuide(
     kind: FitnessTestKind.run2400m,
@@ -211,6 +221,12 @@ const testGuides = [
       'Run the distance as fast as you can hold.',
       'Note your time at the finish.',
     ],
+    gpsSteps: [
+      'Find a flat, open route. Tall buildings and trees weaken GPS.',
+      'Warm up for 10 minutes with easy jogging.',
+      'Tap Measure with GPS, wait for the signal and tap Start.',
+      'Run as fast as you can hold until the 2.4 km are done.',
+    ],
   ),
   TestGuide(
     kind: FitnessTestKind.walk1600m,
@@ -225,6 +241,14 @@ const testGuides = [
       'Find a flat 1.6 km route: 4 laps of a track.',
       'Walk it as fast as you can without breaking into a run.',
       'At the finish, note your time.',
+      'Right away, note your heart rate from your watch, or count your pulse '
+          'for 15 seconds and multiply by 4.',
+    ],
+    gpsSteps: [
+      'Find a flat, open route. Tall buildings and trees weaken GPS.',
+      'Tap Measure with GPS, wait for the signal and tap Start.',
+      'Walk as fast as you can without breaking into a run, until the 1.6 km '
+          'are done.',
       'Right away, note your heart rate from your watch, or count your pulse '
           'for 15 seconds and multiply by 4.',
     ],

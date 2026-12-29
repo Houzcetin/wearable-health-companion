@@ -45,6 +45,16 @@ Data reaches the app only after your device has synced through the Google Health
 - **This is not a live reading.** It is as recent as your Fitbit's last sync with the Google Health app. If it is more than an hour old, open the Google Health app to sync, then tap refresh.
 - These readings are fetched when needed and are not saved by Nazir.
 
+### Fitness test with GPS
+
+On the **Cardio fitness** card, tap **Measure it with a fitness test** and choose the 12-minute run, the 2.4 km run or the 1.6 km walk.
+
+1. Tap **Measure with GPS** and allow location while using the app. On iPhone, keep **Precise Location** on.
+2. Stand in the open until it says **Ready**, tap **Start** and set off at once. You can lock the phone, but do not close the app.
+3. The test ends by itself and fills in your distance or time. After the walk, enter your heart rate right away.
+
+The phone vibrates at the end if it can. With notifications allowed (Settings → **Enable workout notifications**) you also get one with a sound. If the GPS signal was lost for too long, the test gives no number: try again or enter a result by hand. Your route is never saved or sent.
+
 ## 4. Trends
 
 ![Trends, light](screenshots/trends_light.png) ![Trends, dark](screenshots/trends_dark.png)

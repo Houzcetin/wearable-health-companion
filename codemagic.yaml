@@ -30,6 +30,11 @@ workflows:
         bundle_identifier: com.houzcetin.wearablecompanion
       groups:
         - app_config
+      vars:
+        # The app only asks for location "While Using". Leaves the unused
+        # "Always" request out of geolocator_apple, which App Store Connect
+        # would otherwise ask a usage text for.
+        BYPASS_PERMISSION_LOCATION_ALWAYS: "1"
     scripts:
       - name: Check required variables
         script: |
